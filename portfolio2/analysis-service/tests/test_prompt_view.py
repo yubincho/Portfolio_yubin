@@ -16,21 +16,21 @@ def _context(**overrides) -> dict:
     base = {
         "sell_count": 10,
         "win_rate_pct": 40.0,
-        "realized_pnl": -358247,
-        "return_rate_pct": -2.22,
+        "realized_pnl": -123456,
+        "return_rate_pct": -1.23,
         "fee_krw": 12345,
-        "avg_win_return_pct": 4.19,
+        "avg_win_return_pct": 4.56,
         "avg_loss_return_pct": -5.1,
         "max_win_streak": 2,
         "max_loss_streak": 4,
         "best_trade": {"coin": "AAA", "realized_pnl": 50000, "return_rate_pct": 8.5},
         "worst_trade": {"coin": "BBB", "realized_pnl": -120000, "return_rate_pct": -12.3},
         "by_coin": [
-            {"coin": "AAA", "sell_count": 8, "win_rate_pct": 50.0, "realized_pnl": 10000, "return_rate_pct": 1.5},
-            {"coin": "BBB", "sell_count": 2, "win_rate_pct": 0.0, "realized_pnl": -368247, "return_rate_pct": -9.0},
+            {"coin": "AAA", "sell_count": 5, "win_rate_pct": 50.0, "realized_pnl": 10000, "return_rate_pct": 1.5},
+            {"coin": "BBB", "sell_count": 2, "win_rate_pct": 0.0, "realized_pnl": -133456, "return_rate_pct": -9.0},
         ],
         "by_weekday": [
-            {"weekday": "월", "sell_count": 10, "win_rate_pct": 40.0, "realized_pnl": -358247, "return_rate_pct": -2.22},
+            {"weekday": "월", "sell_count": 10, "win_rate_pct": 40.0, "realized_pnl": -123456, "return_rate_pct": -1.23},
         ],
         "by_hour": [
             {"hour": 9, "sell_count": 1, "win_rate_pct": 100.0, "realized_pnl": 0, "return_rate_pct": 0.0},
@@ -43,8 +43,8 @@ def _context(**overrides) -> dict:
 def test_손실은_마이너스_부호와_손실_표시가_붙는다():
     view = to_prompt_view(_context())
 
-    assert view["기간 전체"]["실현 손익"] == "-358,247원 (손실)"
-    assert view["기간 전체"]["전체 수익률"] == "-2.22%"
+    assert view["기간 전체"]["실현 손익"] == "-123,456원 (손실)"
+    assert view["기간 전체"]["전체 수익률"] == "-1.23%"
 
 
 def test_이익은_플러스_부호와_이익_표시가_붙는다():
@@ -64,7 +64,7 @@ def test_0원과_0퍼센트는_부호_없이_쓴다():
 def test_이긴_매매만의_평균_수익률은_이름을_그대로_드러낸다():
     view = to_prompt_view(_context())
 
-    assert view["기간 전체"]["이긴 매매만의 평균 수익률"] == "+4.19%"
+    assert view["기간 전체"]["이긴 매매만의 평균 수익률"] == "+4.56%"
     assert view["기간 전체"]["진 매매만의 평균 수익률"] == "-5.10%"
     assert "평균 수익률" not in view["기간 전체"]   # 헷갈리는 짧은 이름은 아예 없음
 
@@ -73,7 +73,7 @@ def test_표본_적음은_3회_미만에만_붙는다():
     coins = to_prompt_view(_context())["코인별"]
 
     assert MIN_SAMPLE == 3
-    assert coins[0]["매도 횟수"] == "8회"                 # 8회는 충분
+    assert coins[0]["매도 횟수"] == "5회"                 # 5회는 충분
     assert coins[1]["매도 횟수"] == "2회 (표본 적음)"
 
 

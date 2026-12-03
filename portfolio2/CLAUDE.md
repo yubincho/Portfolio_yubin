@@ -1,5 +1,7 @@
 # BitAnalyzer — Claude 작업 지침
 
+**보안 규칙은 @SECURITY_GUIDE.md를 반드시 따른다.**
+
 ## 나(사용자)에 대해, 그리고 답변 방식
 
 - 개발을 오랜만에 다시 공부하는 초보예요. 백엔드 + AI 엔지니어 직무로 포트폴리오를 만들고 있어요.
@@ -62,7 +64,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 3. 수수료 단위(원화/코인)는 "0.15%에 더 가까운 쪽"으로 추측. 남은 가치 1,000원 미만은 "다 판 것"으로 봐요(`DUST_KRW`).
 4. 외부에서 입금한 코인은 원가를 몰라서 손익 계산에서 제외(경고만 남김).
 5. 통계는 Spring + SQL, Python은 LLM 리뷰 전용. Python은 DB를 직접 읽어요(Spring은 기간만 보냄).
-6. ML은 이 프로젝트에서 하지 않아요 (데이터 121건으로 너무 적음, 가짜 데이터 금지). 다른 프로젝트에서 검토 예정.
+6. ML은 이 프로젝트에서 하지 않아요 (데이터 100여 건으로 너무 적음, 가짜 데이터 금지). 다른 프로젝트에서 검토 예정.
 7. LLM: Gemini 무료. 모델 목록은 `.env`의 `GEMINI_MODELS`(쉼표 구분)에서 앞부터 시도, 404/429/500/503/시간 초과면 다음 모델로. 모델당 30초 제한.
 8. LLM 응답은 Pydantic(`TradeReview`)으로 모양 고정. 프롬프트는 `app/prompts/review_vN.md`로 버전 관리(`REVIEW_PROMPT_VERSION`).
 9. 배포: 서버는 로컬에서만 돌리고, 대시보드는 정적 HTML + data.json → GitHub Pages (빗썸 IP 제한·DB 배포 문제를 피하고, 개인 금액 정보도 조절 가능).
@@ -105,7 +107,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 완료:
 
 - 빗썸 REST 동기화(전체 코인, 페이지네이션, 중복 방지, 부분 체결 취소 주문, 출금)
-- 평균 단가 손익 + 투자 기간 계산, 단위 테스트 8개 (보유 수량이 실제 잔고와 일치 확인: XRP 6개)
+- 평균 단가 손익 + 투자 기간 계산, 단위 테스트 8개 (보유 수량이 실제 잔고와 일치 확인)
 - Spring 통계 API 8개: `/api/stats/{summary,by-market,by-month,by-weekday,by-hour,by-hold-period}`, `/api/trades/recent`, `/api/positions` (모두 `from`, `to` 기간 선택)
 - FastAPI `POST /review` (Gemini, 모델 자동 전환, 30초 타임아웃, 매도 없으면 LLM 호출 안 함, LLM 실패 시 503)
 - Spring → FastAPI 연결 (RestClient): `GET /api/review?from=&to=`, 타임아웃 + 실패 시 대체 응답(`status`: OK / NO_TRADES / UNAVAILABLE), 단위 테스트 6개

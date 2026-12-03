@@ -174,7 +174,7 @@ SMALL_SAMPLE_MARK = " (표본 적음)"
 
 
 def _fmt_pnl(won: int) -> str:
-    """손익(원): 부호 + 쉼표 + (이익/손실)  예) -358,247원 (손실)"""
+    """손익(원): 부호 + 쉼표 + (이익/손실)  예) -123,456원 (손실)"""
     if won > 0:
         return f"+{won:,}원 (이익)"
     if won < 0:
@@ -188,7 +188,7 @@ def _fmt_won(won: int) -> str:
 
 
 def _fmt_return(pct: float | None) -> str:
-    """수익률: 항상 부호를 붙여요  예) +4.19%, -2.22%"""
+    """수익률: 항상 부호를 붙여요  예) +4.56%, -1.23%"""
     if pct is None:
         return "없음"
     if pct == 0:
