@@ -34,6 +34,12 @@ spring:
             read-timeout: 10000
             logger-level: basic
 
+# analysis-service(Python FastAPI) 연결. 생략하면 아래 기본값을 쓴다.
+analysis:
+  base-url: http://localhost:8000
+  connect-timeout: 3s
+  read-timeout: 100s   # Gemini 모델 3개 x 30초 + 여유
+
 server:
   port: 8080
   compression:
@@ -74,7 +80,7 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update   # create-drop은 재시작할 때마다 수집한 거래 데이터를 지운다
   sql:
     init:
       mode: always # 필요하면 켜고, 처음엔 꺼도 됨
