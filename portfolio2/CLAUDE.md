@@ -26,7 +26,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - PostgreSQL(로컬) DB 이름: `dev`
   - Spring: `postgres` 계정 (쓰기)
   - Python: `analyst` 계정 (읽기 전용. SELECT만 가능)
-- 포트: Spring 8080, FastAPI 8000 (`/docs` = Swagger)
+- 포트: Spring 8081 (8080은 다른 애플리케이션이 사용 중, `application.yml`의 `server.port`), FastAPI 8000 (`/docs` = Swagger)
 
 ## 실행 방법
 
