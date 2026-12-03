@@ -160,3 +160,104 @@ def build_context(sells: pd.DataFrame, cycles: pd.DataFrame) -> dict:
         ]
 
     return context
+
+
+# ---------- 프롬프트용 보기 (v2부터 사용) ----------
+#
+# build_context()의 숫자를 LLM이 그대로 옮겨 쓸 수 있는 "글자"로 바꿔요.
+# v1에서 LLM이 마이너스 부호를 빼먹거나, "이긴 매매만의 평균 수익률"을 "평균 수익률"로
+# 바꿔 부르거나, 표본이 적은지 잘못 판단한 일이 있었어요.
+# 그래서 부호·단위·표본 표시를 LLM에게 맡기지 않고 코드가 미리 붙여요.
+
+MIN_SAMPLE = 3          # 이 횟수보다 적으면 "(표본 적음)"을 붙여요
+SMALL_SAMPLE_MARK = " (표본 적음)"
+
+
+def _fmt_pnl(won: int) -> str:
+    """손익(원): 부호 + 쉼표 + (이익/손실)  예) -358,247원 (손실)"""
+    if won > 0:
+        return f"+{won:,}원 (이익)"
+    if won < 0:
+        return f"-{abs(won):,}원 (손실)"
+    return "0원"
+
+
+def _fmt_won(won: int) -> str:
+    """부호가 필요 없는 금액(수수료 등)  예) 12,345원"""
+    return f"{won:,}원"
+
+
+def _fmt_return(pct: float | None) -> str:
+    """수익률: 항상 부호를 붙여요  예) +4.19%, -2.22%"""
+    if pct is None:
+        return "없음"
+    if pct == 0:
+        return "0.00%"
+    return f"{pct:+.2f}%"
+
+
+def _fmt_rate(pct: float) -> str:
+    """승률처럼 0~100 사이 비율: 부호 없이  예) 41.67%"""
+    return f"{pct:.2f}%"
+
+
+def _fmt_count(count: int) -> str:
+    """표본 수(매도 횟수, 투자 횟수): 적으면 (표본 적음) 표시  예) 2회 (표본 적음)"""
+    return f"{count}회" + (SMALL_SAMPLE_MARK if count < MIN_SAMPLE else "")
+
+
+def _fmt_trade(trade: dict) -> dict:
+    return {
+        "코인": trade["coin"],
+        "실현 손익": _fmt_pnl(trade["realized_pnl"]),
+        "수익률": _fmt_return(trade["return_rate_pct"]),
+    }
+
+
+def _fmt_group(row: dict, label: str, value) -> dict:
+    return {
+        label: value,
+        "매도 횟수": _fmt_count(row["sell_count"]),
+        "승률": _fmt_rate(row["win_rate_pct"]),
+        "실현 손익": _fmt_pnl(row["realized_pnl"]),
+        "수익률": _fmt_return(row["return_rate_pct"]),
+    }
+
+
+def to_prompt_view(context: dict) -> dict:
+    """build_context() 결과 → 한국어 이름 + 부호·단위가 붙은 글자"""
+    if context.get("sell_count", 0) == 0:
+        return {"기간 전체": {"매도 횟수": "0회"}}
+
+    view = {
+        "기간 전체": {
+            "매도 횟수": _fmt_count(context["sell_count"]),
+            "승률": _fmt_rate(context["win_rate_pct"]),
+            "실현 손익": _fmt_pnl(context["realized_pnl"]),
+            "전체 수익률": _fmt_return(context["return_rate_pct"]),
+            "낸 수수료": _fmt_won(context["fee_krw"]),
+            "이긴 매매만의 평균 수익률": _fmt_return(context["avg_win_return_pct"]),
+            "진 매매만의 평균 수익률": _fmt_return(context["avg_loss_return_pct"]),
+            "최대 연승": f"{context['max_win_streak']}회",
+            "최대 연패": f"{context['max_loss_streak']}회",
+        },
+        # "가장 크게 잃은 매매"라고 부르면, 전부 이긴 기간에는 틀린 말이 돼서 "손익이 가장 작은"으로 불러요
+        "손익이 가장 큰 매매": _fmt_trade(context["best_trade"]),
+        "손익이 가장 작은 매매": _fmt_trade(context["worst_trade"]),
+        "코인별": [_fmt_group(r, "코인", r["coin"]) for r in context["by_coin"]],
+        "요일별": [_fmt_group(r, "요일", r["weekday"]) for r in context["by_weekday"]],
+        "시간대별 (한국 시간)": [_fmt_group(r, "시간대", f"{r['hour']}시") for r in context["by_hour"]],
+    }
+
+    if "by_hold_period" in context:
+        view["보유 기간별 (처음 사서 다 팔 때까지)"] = [
+            {
+                "보유 기간": r["hold_period"],
+                "투자 횟수": _fmt_count(r["cycle_count"]),
+                "승률": _fmt_rate(r["win_rate_pct"]),
+                "실현 손익": _fmt_pnl(r["realized_pnl"]),
+            }
+            for r in context["by_hold_period"]
+        ]
+
+    return view

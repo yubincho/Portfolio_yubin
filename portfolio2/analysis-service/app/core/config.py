@@ -32,3 +32,6 @@ GEMINI_MODELS = [
 
 
 
+
+# 리뷰 프롬프트 버전 (app/prompts/<버전>.md). v1과 비교하고 싶으면 .env에서 review_v1로 바꿔요.
+REVIEW_PROMPT_VERSION = os.getenv("REVIEW_PROMPT_VERSION", "review_v2").strip()
