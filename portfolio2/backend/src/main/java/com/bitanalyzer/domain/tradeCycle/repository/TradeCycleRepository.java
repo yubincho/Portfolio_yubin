@@ -18,6 +18,10 @@ public interface TradeCycleRepository extends JpaRepository<TradeCycle, Long> {
     /** 지금 보유 중인 코인 */
     List<TradeCycle> findByClosedFalseOrderByMarketAsc();
 
+    /** 가장 처음 산 시각 ("전체" 기간의 시작일용). 데이터가 없으면 null */
+    @Query("SELECT MIN(c.startedAt) FROM TradeCycle c")
+    OffsetDateTime findFirstStartedAt();
+
 
     // ---------- 쿼리 결과를 받는 모양 ----------
 

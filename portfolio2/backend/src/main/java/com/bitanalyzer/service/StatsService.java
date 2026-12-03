@@ -34,7 +34,6 @@ import java.util.List;
 public class StatsService {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    private static final LocalDate EARLIEST = LocalDate.of(2000, 1, 1);
     private static final String[] WEEKDAYS = {"", "월", "화", "수", "목", "금", "토", "일"};
     private static final String[] HOLD_LABELS = {"", "1일 미만", "1일~1주", "1주~1개월", "1개월 이상"};
     private static final int MAX_RECENT = 100;
@@ -139,18 +138,33 @@ public class StatsService {
 
     // ---------- 도우미 ----------
 
-    /** 조회 기간: from ~ to (둘 다 포함, 한국 시간 기준). 비어 있으면 전체 기간 */
+    /** 조회 기간: from ~ to (둘 다 포함, 한국 시간 기준). from이 비어 있으면 실제 첫 거래 날짜부터 */
     private record Period(LocalDate from, LocalDate to, OffsetDateTime start, OffsetDateTime end) {}
 
     private Period period(LocalDate from, LocalDate to) {
-        LocalDate f = (from != null) ? from : EARLIEST;
         LocalDate t = (to != null) ? to : LocalDate.now(KST);
+        LocalDate f = (from != null) ? from : firstTradeDate(t);
         if (f.isAfter(t)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from은 to보다 늦을 수 없어요");
         }
         return new Period(f, t,
                 f.atStartOfDay(KST).toOffsetDateTime(),
                 t.plusDays(1).atStartOfDay(KST).toOffsetDateTime());   // to 날짜의 끝까지 포함
+    }
+
+    /**
+     * 실제 첫 거래 날짜 (한국 시간). 첫 매수와 첫 매도 중 더 이른 쪽.
+     * 화면에 "2000-01-01 ~" 같은 의미 없는 날짜 대신 실제 시작일을 보여주려고 써요.
+     * 거래가 없거나 to보다 늦으면 to를 써서 from > to 오류가 나지 않게 해요.
+     */
+    private LocalDate firstTradeDate(LocalDate to) {
+        OffsetDateTime firstBuy = tradeCycleRepository.findFirstStartedAt();
+        OffsetDateTime firstSell = tradeSellRepository.findFirstSoldAt();
+        OffsetDateTime first = (firstBuy == null) ? firstSell
+                : (firstSell == null || firstBuy.isBefore(firstSell)) ? firstBuy : firstSell;
+        if (first == null) return to;
+        LocalDate date = first.atZoneSameInstant(KST).toLocalDate();
+        return date.isAfter(to) ? to : date;
     }
 
     /** 퍼센트 계산 (분모가 0이면 0) */

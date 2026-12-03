@@ -178,7 +178,10 @@ def main() -> None:
             if i > 1:
                 time.sleep(REVIEW_PAUSE_SECONDS)
             print(f"{i}/{total} {label} 리뷰 생성 중…")
-            review = review_with_retry(args.base_url, params)
+            # "전체"는 from을 비워서 보내므로, Spring이 정한 실제 기간(첫 거래일~)을 리뷰에도 그대로 써요.
+            # 그래야 통계와 리뷰의 기간이 같아져서 stale로 잘못 표시되지 않아요.
+            review_params = {"from": date.fromisoformat(stats["from"]), "to": date.fromisoformat(stats["to"])}
+            review = review_with_retry(args.base_url, review_params)
             print(f"    → {review.get('status')}" + (f" ({review.get('message')})" if review.get("message") else ""))
 
         review = mark_stale(review, stats["from"], stats["to"])
