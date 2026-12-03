@@ -68,6 +68,13 @@ public class StatsController {
         return statsService.byHoldPeriod(from, to);
     }
 
+    /** 대시보드 통계 묶음: 요약 + 코인·월·요일·시간대·보유 기간별 + 기간 안 최근 매도 20건 (리뷰 제외) */
+    @GetMapping("/dashboard")
+    public StatsDto.Dashboard dashboard(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return statsService.dashboard(from, to);
+    }
+
     /** 최근 매도 (기본 10건, 최대 100건) */
     @GetMapping("/trades/recent")
     public List<StatsDto.RecentTrade> recentTrades(@RequestParam(defaultValue = "10") int limit) {

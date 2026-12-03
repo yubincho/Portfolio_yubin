@@ -38,6 +38,7 @@ public class StatsService {
     private static final String[] WEEKDAYS = {"", "월", "화", "수", "목", "금", "토", "일"};
     private static final String[] HOLD_LABELS = {"", "1일 미만", "1일~1주", "1주~1개월", "1개월 이상"};
     private static final int MAX_RECENT = 100;
+    private static final int DASHBOARD_RECENT = 20;
 
     private final TradeSellRepository tradeSellRepository;
     private final TradeCycleRepository tradeCycleRepository;
@@ -107,6 +108,26 @@ public class StatsService {
         return tradeSellRepository.findAllByOrderBySoldAtDesc(PageRequest.of(0, size)).stream()
                 .map(this::toRecentTrade)
                 .toList();
+    }
+
+    /** 대시보드용 통계 묶음. 각 통계는 위의 메서드를 그대로 써서 개별 API와 숫자가 같다. */
+    public StatsDto.Dashboard dashboard(LocalDate from, LocalDate to) {
+        Period p = period(from, to);
+        List<StatsDto.RecentTrade> recent = tradeSellRepository
+                .findBySoldAtGreaterThanEqualAndSoldAtLessThanOrderBySoldAtDesc(
+                        p.start(), p.end(), PageRequest.of(0, DASHBOARD_RECENT))
+                .stream()
+                .map(this::toRecentTrade)
+                .toList();
+
+        return new StatsDto.Dashboard(p.from(), p.to(),
+                summary(p.from(), p.to()),
+                byMarket(p.from(), p.to()),
+                byMonth(p.from(), p.to()),
+                byWeekday(p.from(), p.to()),
+                byHour(p.from(), p.to()),
+                byHoldPeriod(p.from(), p.to()),
+                recent);
     }
 
     public List<StatsDto.Position> positions() {

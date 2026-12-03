@@ -4,6 +4,7 @@ package com.bitanalyzer.dto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 /**
  * 통계 API 응답 모양 모음
@@ -58,6 +59,19 @@ public class StatsDto {
             BigDecimal realizedPnl,
             BigDecimal returnRatePct,
             Boolean win
+    ) {}
+
+    /** 대시보드 한 화면에 필요한 통계 묶음 (리뷰는 느려서 제외) */
+    public record Dashboard(
+            LocalDate from,
+            LocalDate to,
+            Summary summary,
+            List<GroupStat> byMarket,
+            List<GroupStat> byMonth,
+            List<GroupStat> byWeekday,
+            List<GroupStat> byHour,
+            List<HoldPeriodStat> byHoldPeriod,
+            List<RecentTrade> recentTrades     // 기간 안의 최근 매도 (최대 20건)
     ) {}
 
     /** 지금 보유 중인 코인 */

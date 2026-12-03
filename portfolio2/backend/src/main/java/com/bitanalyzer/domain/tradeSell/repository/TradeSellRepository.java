@@ -23,6 +23,10 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
     /** 최근 매도 (최신순) */
     List<TradeSell> findAllByOrderBySoldAtDesc(Pageable pageable);
 
+    /** 기간 안의 매도를 최근 순으로 (start 포함, end 미포함) */
+    List<TradeSell> findBySoldAtGreaterThanEqualAndSoldAtLessThanOrderBySoldAtDesc(
+            OffsetDateTime start, OffsetDateTime end, Pageable pageable);
+
 
     // ---------- 쿼리 결과를 받는 모양 ----------
 

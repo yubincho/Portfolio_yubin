@@ -35,6 +35,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Spring: IntelliJ에서 `BitanalyzerApplication` 실행. 켜질 때 주문·출금 동기화 → 손익 재계산이 자동으로 돌아요.
 - FastAPI: `analysis-service` 폴더에서 `uv run uvicorn app.main:app --reload --port 8000`
 - Python 스크립트: `uv run python -m scripts.<파일이름>` (`-m`으로 실행해야 `app` 패키지를 찾아요)
+- 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`)
+  → `portfolio2/dashboard/data/dashboard.json`
 - Java 테스트 (Spring 없이 실행되는 순수 단위 테스트):
   - `AverageCostCalculatorTest` (8개)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
@@ -68,6 +70,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 7. LLM: Gemini 무료. 모델 목록은 `.env`의 `GEMINI_MODELS`(쉼표 구분)에서 앞부터 시도, 404/429/500/503/시간 초과면 다음 모델로. 모델당 30초 제한.
 8. LLM 응답은 Pydantic(`TradeReview`)으로 모양 고정. 프롬프트는 `app/prompts/review_vN.md`로 버전 관리(`REVIEW_PROMPT_VERSION`).
 9. 배포: 서버는 로컬에서만 돌리고, 대시보드는 정적 HTML + data.json → GitHub Pages (빗썸 IP 제한·DB 배포 문제를 피하고, 개인 금액 정보도 조절 가능).
+   - 대시보드에는 실제 금액을 공개해요(2026-12-04 결정). 주문 ID·키·계좌 정보는 넣지 않아요. 자세한 건 SECURITY_GUIDE.md 3번.
 10. 화면은 Streamlit 대신 HTML + CSS(Tailwind) + 차트 라이브러리로 직접 만들기.
 11. Spring → FastAPI 호출은 Feign 대신 RestClient (기존 `BithumbRestClient`와 방식 통일, `@EnableFeignClients` 불필요).
     - 연결 3초, 읽기 100초 (Gemini 모델 3개 × 30초 + 여유). `application.yml`의 `analysis.*`로 바꿀 수 있어요.
@@ -113,12 +116,13 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Spring → FastAPI 연결 (RestClient): `GET /api/review?from=&to=`, 타임아웃 + 실패 시 대체 응답(`status`: OK / NO_TRADES / UNAVAILABLE), 단위 테스트 6개
 - 리뷰 프롬프트 v2: `to_prompt_view()`로 LLM 입력을 부호·단위·`(표본 적음)`이 붙은 글자로 변환, `REVIEW_PROMPT_VERSION`(기본 `review_v2`)으로 선택, pytest 10개, v1/v2 비교 결과는 `analysis-service/README.md`
   - 남은 한계: 잘한 점에 표본 1회 항목이 들어가기도 함 → v3 후보 규칙(표본 충분한 항목 우선)
+- 대시보드 데이터 내보내기: Spring `GET /api/dashboard?from=&to=` (통계 묶음 + 기간 안 최근 매도 20건, 리뷰 제외)
+  + `scripts/export_dashboard.py` (urllib, 기간 5개: 1개월·3개월·6개월·1년·전체, 리뷰 사이 5초 쉼, UNAVAILABLE이면 20초 뒤 1회 재시도, 저장 전 민감 정보 검사)
 
 진행 중 / 다음 할 일 (순서대로):
 
-1. data.json 내보내기 (통계 + 리뷰를 미리 만들어 저장 → 방문자는 LLM을 기다리지 않음)
-2. HTML 대시보드 (어두운 배경 + 주황 포인트, 로고는 BitAnalyzer. 빗썸 로고 사용 금지)
-3. GitHub Pages 배포 + GitHub Actions CI (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요)
-4. README 정리 (구조 그림, 설계 결정, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
+1. HTML 대시보드 (어두운 배경 + 주황 포인트, 로고는 BitAnalyzer. 빗썸 로고 사용 금지)
+2. GitHub Pages 배포 + GitHub Actions CI (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요)
+3. README 정리 (구조 그림, 설계 결정, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
 
 보류: 빗썸 웹소켓 v1 → v2 마이그레이션, `BithumbOrderCheckRunner`(주석 처리된 확인용, 삭제 가능), portfolio1 README 정리, 구글 클라우드 요금(Cloud Composer) 확인, 안 쓰는 openfeign 의존성 정리.
