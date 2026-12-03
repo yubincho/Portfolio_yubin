@@ -117,7 +117,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - 리뷰 프롬프트 v2: `to_prompt_view()`로 LLM 입력을 부호·단위·`(표본 적음)`이 붙은 글자로 변환, `REVIEW_PROMPT_VERSION`(기본 `review_v2`)으로 선택, pytest 10개, v1/v2 비교 결과는 `analysis-service/README.md`
   - 남은 한계: 잘한 점에 표본 1회 항목이 들어가기도 함 → v3 후보 규칙(표본 충분한 항목 우선)
 - 대시보드 데이터 내보내기: Spring `GET /api/dashboard?from=&to=` (통계 묶음 + 기간 안 최근 매도 20건, 리뷰 제외)
-  + `scripts/export_dashboard.py` (urllib, 기간 5개: 1개월·3개월·6개월·1년·전체, 리뷰 사이 5초 쉼, UNAVAILABLE이면 20초 뒤 1회 재시도, 저장 전 민감 정보 검사)
+  + `scripts/export_dashboard.py` (urllib, 기간: 최근 1년·전체 — 스크립트 맨 위 `PERIODS`에서 추가, 리뷰 사이 5초 쉼, UNAVAILABLE이면 20초 뒤 1회 재시도, 저장 전 민감 정보 검사)
+  - `--skip-review`는 기존 리뷰를 유지하고, 리뷰 기간이 지금 기간과 다르면 `"stale": true` (화면에서 "이전 기간 기준 리뷰" 안내용)
+  - `dashboard/data/dashboard.json`은 루트 `.gitignore`의 `data/` 규칙에서 예외(`!portfolio2/dashboard/data/`)로 올려요
 
 진행 중 / 다음 할 일 (순서대로):
 

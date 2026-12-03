@@ -1,13 +1,14 @@
 """
 대시보드용 data.json 내보내기
 
-Spring API(8081)를 불러서 기간 5개(1개월, 3개월, 6개월, 1년, 전체)의 통계와 AI 리뷰를
+Spring API(8081)를 불러서 PERIODS에 적힌 기간(지금은 최근 1년, 전체)의 통계와 AI 리뷰를
 portfolio2/dashboard/data/dashboard.json 한 파일로 저장해요.
 대시보드(정적 HTML)는 이 파일만 읽어요. 그래서 방문자는 LLM 응답을 기다리지 않아요.
 
 실행 (analysis-service 폴더에서, Spring과 FastAPI가 켜져 있어야 해요):
-  uv run python -m scripts.export_dashboard                 ← 통계 + 리뷰 (Gemini를 최대 10번 호출)
+  uv run python -m scripts.export_dashboard                 ← 통계 + 리뷰 (기간마다 리뷰 1개, 실패하면 1번 재시도)
   uv run python -m scripts.export_dashboard --skip-review   ← 통계만 빨리. 리뷰는 기존 파일의 것을 그대로 둬요
+                                                              (리뷰 기간이 지금 기간과 다르면 "stale": true)
 
 새 라이브러리 없이 파이썬 기본 기능(urllib)만 써요.
 """
@@ -25,6 +26,16 @@ from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+# ===================== 설정: 내보낼 기간 =====================
+# (키, 화면 이름, 몇 개월 전부터). None이면 전체 기간.
+# 기간을 늘리려면 여기에 한 줄만 추가하면 돼요. 예) ("6m", "최근 6개월", 6)
+# 리뷰도 기간마다 하나씩 만들어서, 기간이 늘면 Gemini 호출도 늘어요.
+PERIODS = [
+    ("1y", "최근 1년", 12),
+    ("all", "전체", None),
+]
+# ============================================================
+
 KST = ZoneInfo("Asia/Seoul")
 DEFAULT_BASE_URL = "http://localhost:8081"
 OUT_FILE = Path(__file__).resolve().parents[2] / "dashboard" / "data" / "dashboard.json"
@@ -36,15 +47,6 @@ REVIEW_TIMEOUT_SECONDS = 120
 REVIEW_PAUSE_SECONDS = 5
 # 리뷰가 UNAVAILABLE이면 이만큼 쉬었다가 한 번만 다시 시도
 REVIEW_RETRY_WAIT_SECONDS = 20
-
-# (키, 화면 이름, 몇 개월 전부터). None이면 전체 기간
-PERIODS = [
-    ("1m", "1개월", 1),
-    ("3m", "3개월", 3),
-    ("6m", "6개월", 6),
-    ("1y", "1년", 12),
-    ("all", "전체", None),
-]
 
 NOTICES = [
     "손익은 평균 단가(이동평균법)로 계산해서 빗썸 앱의 숫자와 다를 수 있어요.",
@@ -112,6 +114,18 @@ def find_sensitive(text: str) -> list[str]:
     return [name for name, pattern in SENSITIVE_PATTERNS.items() if pattern.search(text)]
 
 
+def mark_stale(review: dict, period_from: str, period_to: str) -> dict:
+    """리뷰가 만들어진 기간이 지금 통계 기간과 다르면 "stale": true.
+    화면에서 "이전 기간 기준 리뷰"라고 안내할 때 써요.
+    기간 정보가 없는 리뷰(SKIPPED, 연결 실패)는 비교할 수 없어서 false로 둬요."""
+    review = dict(review)
+    if "from" in review and "to" in review:
+        review["stale"] = (review["from"], review["to"]) != (period_from, period_to)
+    else:
+        review["stale"] = False
+    return review
+
+
 def load_previous_reviews() -> dict:
     """--skip-review일 때 기존 파일의 리뷰를 그대로 쓰기 위해 읽어요"""
     if not OUT_FILE.exists():
@@ -166,6 +180,10 @@ def main() -> None:
             print(f"{i}/{total} {label} 리뷰 생성 중…")
             review = review_with_retry(args.base_url, params)
             print(f"    → {review.get('status')}" + (f" ({review.get('message')})" if review.get("message") else ""))
+
+        review = mark_stale(review, stats["from"], stats["to"])
+        if review["stale"]:
+            print(f"    → 기존 리뷰는 {review['from']} ~ {review['to']} 기준이에요 (stale)")
 
         periods.append({"key": key, "label": label, "from": stats["from"], "to": stats["to"],
                         "stats": stats, "review": review})

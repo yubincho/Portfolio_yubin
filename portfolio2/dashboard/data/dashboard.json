@@ -1,0 +1,890 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-04T06:04:28+09:00",
+    "timezone": "Asia/Seoul",
+    "pnlMethod": "평균 단가(이동평균법)",
+    "promptVersions": [
+      "review_v2"
+    ],
+    "notices": [
+      "손익은 평균 단가(이동평균법)로 계산해서 빗썸 앱의 숫자와 다를 수 있어요.",
+      "외부에서 입금한 코인은 원가를 몰라서 손익 계산에서 뺐어요.",
+      "개인 매매 기록을 돌아보는 자료이며, 투자 권유가 아니에요."
+    ]
+  },
+  "positions": [
+    {
+      "market": "KRW-XRP",
+      "quantity": 6.0,
+      "avgBuyPrice": 1674.17,
+      "startedAt": "2026-06-05T15:03:50Z",
+      "buyCount": 1
+    }
+  ],
+  "periods": [
+    {
+      "key": "1y",
+      "label": "최근 1년",
+      "from": "2025-12-04",
+      "to": "2026-12-04",
+      "stats": {
+        "from": "2025-12-04",
+        "to": "2026-12-04",
+        "summary": {
+          "from": "2025-12-04",
+          "to": "2026-12-04",
+          "sellCount": 11,
+          "winCount": 2,
+          "winRatePct": 18.18,
+          "realizedPnl": -363456.27,
+          "returnRatePct": -2.26,
+          "feeKrw": 79626.46,
+          "closedCycleCount": 10,
+          "avgHoldHours": 537.8
+        },
+        "byMarket": [
+          {
+            "key": "KRW-USDT",
+            "label": "USDT",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 4644.34,
+            "returnRatePct": 0.46
+          },
+          {
+            "key": "KRW-BTC",
+            "label": "BTC",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -4235.38,
+            "returnRatePct": -0.42
+          },
+          {
+            "key": "KRW-DOGE",
+            "label": "DOGE",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -19966.68,
+            "returnRatePct": -2.22
+          },
+          {
+            "key": "KRW-XRP",
+            "label": "XRP",
+            "sellCount": 8,
+            "winRatePct": 12.5,
+            "realizedPnl": -343898.55,
+            "returnRatePct": -2.6
+          }
+        ],
+        "byMonth": [
+          {
+            "key": "2026-01",
+            "label": "2026년 1월",
+            "sellCount": 11,
+            "winRatePct": 18.18,
+            "realizedPnl": -363456.27,
+            "returnRatePct": -2.26
+          }
+        ],
+        "byWeekday": [
+          {
+            "key": "1",
+            "label": "월",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 37740.69,
+            "returnRatePct": 1.7
+          },
+          {
+            "key": "3",
+            "label": "수",
+            "sellCount": 4,
+            "winRatePct": 0.0,
+            "realizedPnl": -236169.4,
+            "returnRatePct": -3.93
+          },
+          {
+            "key": "4",
+            "label": "목",
+            "sellCount": 2,
+            "winRatePct": 0.0,
+            "realizedPnl": -73586.7,
+            "returnRatePct": -1.83
+          },
+          {
+            "key": "5",
+            "label": "금",
+            "sellCount": 4,
+            "winRatePct": 25.0,
+            "realizedPnl": -91440.86,
+            "returnRatePct": -2.37
+          }
+        ],
+        "byHour": [
+          {
+            "key": "2",
+            "label": "2시",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 4644.34,
+            "returnRatePct": 0.46
+          },
+          {
+            "key": "3",
+            "label": "3시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -10000.0,
+            "returnRatePct": -0.5
+          },
+          {
+            "key": "4",
+            "label": "4시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -4033.1,
+            "returnRatePct": -0.4
+          },
+          {
+            "key": "5",
+            "label": "5시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -4235.38,
+            "returnRatePct": -0.42
+          },
+          {
+            "key": "6",
+            "label": "6시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -19966.68,
+            "returnRatePct": -2.22
+          },
+          {
+            "key": "11",
+            "label": "11시",
+            "sellCount": 2,
+            "winRatePct": 0.0,
+            "realizedPnl": -76118.52,
+            "returnRatePct": -3.89
+          },
+          {
+            "key": "12",
+            "label": "12시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -63586.7,
+            "returnRatePct": -3.15
+          },
+          {
+            "key": "13",
+            "label": "13시",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 37740.69,
+            "returnRatePct": 1.7
+          },
+          {
+            "key": "14",
+            "label": "14시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -9995.05,
+            "returnRatePct": -0.5
+          },
+          {
+            "key": "20",
+            "label": "20시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -217905.87,
+            "returnRatePct": -10.87
+          }
+        ],
+        "byHoldPeriod": [
+          {
+            "label": "1일 미만",
+            "cycleCount": 7,
+            "winRatePct": 0.0,
+            "realizedPnl": -187935.44,
+            "avgReturnRatePct": -1.58
+          },
+          {
+            "label": "1일~1주",
+            "cycleCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 4644.34,
+            "avgReturnRatePct": 0.46
+          },
+          {
+            "label": "1주~1개월",
+            "cycleCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -217905.87,
+            "avgReturnRatePct": -10.87
+          },
+          {
+            "label": "1개월 이상",
+            "cycleCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 986892.28,
+            "avgReturnRatePct": 26.42
+          }
+        ],
+        "recentTrades": [
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-30T02:09:00Z",
+            "quantity": 366.71847774,
+            "avgBuyPrice": 2665.36,
+            "sellPrice": 2561.58,
+            "realizedPnl": -38059.27,
+            "returnRatePct": -3.89,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-30T02:07:34Z",
+            "quantity": 366.71847774,
+            "avgBuyPrice": 2665.36,
+            "sellPrice": 2561.58,
+            "realizedPnl": -38059.25,
+            "returnRatePct": -3.89,
+            "win": false
+          },
+          {
+            "market": "KRW-DOGE",
+            "soldAt": "2026-01-29T21:07:28Z",
+            "quantity": 5176.06936417,
+            "avgBuyPrice": 173.43,
+            "sellPrice": 169.58,
+            "realizedPnl": -19966.68,
+            "returnRatePct": -2.22,
+            "win": false
+          },
+          {
+            "market": "KRW-USDT",
+            "soldAt": "2026-01-29T17:04:52Z",
+            "quantity": 690.60773481,
+            "avgBuyPrice": 1451.62,
+            "sellPrice": 1458.35,
+            "realizedPnl": 4644.34,
+            "returnRatePct": 0.46,
+            "win": true
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-28T11:39:18Z",
+            "quantity": 643.29373013,
+            "avgBuyPrice": 3116.77,
+            "sellPrice": 2778.04,
+            "realizedPnl": -217905.87,
+            "returnRatePct": -10.87,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-15T03:44:34Z",
+            "quantity": 638.77355478,
+            "avgBuyPrice": 3158.88,
+            "sellPrice": 3059.33,
+            "realizedPnl": -63586.7,
+            "returnRatePct": -3.15,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-14T18:31:27Z",
+            "quantity": 631.91153239,
+            "avgBuyPrice": 3172.91,
+            "sellPrice": 3157.09,
+            "realizedPnl": -10000.0,
+            "returnRatePct": -0.5,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-14T05:41:08Z",
+            "quantity": 629.92282206,
+            "avgBuyPrice": 3182.93,
+            "sellPrice": 3167.06,
+            "realizedPnl": -9995.05,
+            "returnRatePct": -0.5,
+            "win": false
+          },
+          {
+            "market": "KRW-BTC",
+            "soldAt": "2026-01-13T20:10:58Z",
+            "quantity": 0.00723145,
+            "avgBuyPrice": 138630712.13,
+            "sellPrice": 138045023.74,
+            "realizedPnl": -4235.38,
+            "returnRatePct": -0.42,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-13T19:25:19Z",
+            "quantity": 323.10177706,
+            "avgBuyPrice": 3102.74,
+            "sellPrice": 3090.26,
+            "realizedPnl": -4033.1,
+            "returnRatePct": -0.4,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-12T04:06:31Z",
+            "quantity": 735.95526063,
+            "avgBuyPrice": 3009.05,
+            "sellPrice": 3060.33,
+            "realizedPnl": 37740.69,
+            "returnRatePct": 1.7,
+            "win": true
+          }
+        ]
+      },
+      "review": {
+        "from": "2025-12-04",
+        "to": "2026-12-04",
+        "status": "OK",
+        "sellCount": 11,
+        "review": {
+          "headline": "낮은 승률과 연패로 아쉬움이 남는 매매 기간이었어요.",
+          "strengths": [
+            "수익을 낸 USDT의 매도 횟수는 1회 (표본 적음)이지만 승률 100.00%를 기록했어요. 표본이 적어서 참고만 해 주세요.",
+            "월요일에 진행한 매도 횟수는 1회 (표본 적음)로 실현 손익은 +37,741원 (이익), 수익률은 +1.70%였어요. 표본이 적어서 참고만 해 주세요.",
+            "1개월 이상 보유 기간별 투자 횟수는 1회 (표본 적음)로 실현 손익은 +986,892원 (이익)을 기록했어요. 표본이 적어서 참고만 해 주세요."
+          ],
+          "weaknesses": [
+            "기간 전체 승률은 18.18%로 낮고, 최대 연패는 6회에 달했어요.",
+            "기간 전체 실현 손익은 -363,456원 (손실)이며, 낸 수수료는 79,626원이었어요.",
+            "XRP 코인의 매도 횟수는 8회이며 승률은 12.50%, 실현 손익은 -343,899원 (손실)을 기록했어요."
+          ],
+          "suggestions": [
+            "최대 연패가 6회에 달하므로 연속 손실이 발생할 때는 매매를 잠시 멈추고 호흡을 가다듬어 보세요.",
+            "1일 미만 보유 기간의 투자 횟수가 7회로 승률 0.00%, 실현 손익은 -187,935원 (손실)인 만큼 단기 매매 빈도를 줄여보세요.",
+            "손익이 가장 작은 매매에서 -217,906원 (손실)과 -10.87%의 큰 손실이 발생했으니 철저한 손절 기준을 세워보세요."
+          ]
+        },
+        "message": null,
+        "model": "gemini-3.5-flash-lite",
+        "promptVersion": "review_v2",
+        "generatedAt": "2026-12-03T21:04:16.959275Z",
+        "stale": false
+      }
+    },
+    {
+      "key": "all",
+      "label": "전체",
+      "from": "2000-01-01",
+      "to": "2026-12-04",
+      "stats": {
+        "from": "2000-01-01",
+        "to": "2026-12-04",
+        "summary": {
+          "from": "2000-01-01",
+          "to": "2026-12-04",
+          "sellCount": 18,
+          "winCount": 6,
+          "winRatePct": 33.33,
+          "realizedPnl": 628194.63,
+          "returnRatePct": 3.29,
+          "feeKrw": 96954.66,
+          "closedCycleCount": 16,
+          "avgHoldHours": 4730.1
+        },
+        "byMarket": [
+          {
+            "key": "KRW-XRP",
+            "label": "XRP",
+            "sellCount": 9,
+            "winRatePct": 22.22,
+            "realizedPnl": 605253.04,
+            "returnRatePct": 4.11
+          },
+          {
+            "key": "KRW-BTC",
+            "label": "BTC",
+            "sellCount": 3,
+            "winRatePct": 66.67,
+            "realizedPnl": 39360.45,
+            "returnRatePct": 3.58
+          },
+          {
+            "key": "KRW-ONDO",
+            "label": "ONDO",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -63.95,
+            "returnRatePct": -0.03
+          },
+          {
+            "key": "KRW-USDT",
+            "label": "USDT",
+            "sellCount": 3,
+            "winRatePct": 33.33,
+            "realizedPnl": -1597.19,
+            "returnRatePct": -0.08
+          },
+          {
+            "key": "KRW-DOGE",
+            "label": "DOGE",
+            "sellCount": 2,
+            "winRatePct": 50.0,
+            "realizedPnl": -14757.72,
+            "returnRatePct": -1.56
+          }
+        ],
+        "byMonth": [
+          {
+            "key": "2025-06",
+            "label": "2025년 6월",
+            "sellCount": 2,
+            "winRatePct": 50.0,
+            "realizedPnl": 42528.81,
+            "returnRatePct": 21.22
+          },
+          {
+            "key": "2025-07",
+            "label": "2025년 7월",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 949151.59,
+            "returnRatePct": 62.41
+          },
+          {
+            "key": "2025-10",
+            "label": "2025년 10월",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -2594.09,
+            "returnRatePct": -2.59
+          },
+          {
+            "key": "2025-11",
+            "label": "2025년 11월",
+            "sellCount": 2,
+            "winRatePct": 50.0,
+            "realizedPnl": -2644.37,
+            "returnRatePct": -0.24
+          },
+          {
+            "key": "2025-12",
+            "label": "2025년 12월",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 5208.96,
+            "returnRatePct": 10.39
+          },
+          {
+            "key": "2026-01",
+            "label": "2026년 1월",
+            "sellCount": 11,
+            "winRatePct": 18.18,
+            "realizedPnl": -363456.27,
+            "returnRatePct": -2.26
+          }
+        ],
+        "byWeekday": [
+          {
+            "key": "1",
+            "label": "월",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 37740.69,
+            "returnRatePct": 1.7
+          },
+          {
+            "key": "2",
+            "label": "화",
+            "sellCount": 2,
+            "winRatePct": 50.0,
+            "realizedPnl": -2644.37,
+            "returnRatePct": -0.24
+          },
+          {
+            "key": "3",
+            "label": "수",
+            "sellCount": 6,
+            "winRatePct": 33.33,
+            "realizedPnl": -188367.68,
+            "returnRatePct": -3.11
+          },
+          {
+            "key": "4",
+            "label": "목",
+            "sellCount": 3,
+            "winRatePct": 0.0,
+            "realizedPnl": -76180.79,
+            "returnRatePct": -1.85
+          },
+          {
+            "key": "5",
+            "label": "금",
+            "sellCount": 6,
+            "winRatePct": 33.33,
+            "realizedPnl": 857646.78,
+            "returnRatePct": 15.38
+          }
+        ],
+        "byHour": [
+          {
+            "key": "1",
+            "label": "1시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -2594.09,
+            "returnRatePct": -2.59
+          },
+          {
+            "key": "2",
+            "label": "2시",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 4644.34,
+            "returnRatePct": 0.46
+          },
+          {
+            "key": "3",
+            "label": "3시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -10000.0,
+            "returnRatePct": -0.5
+          },
+          {
+            "key": "4",
+            "label": "4시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -4033.1,
+            "returnRatePct": -0.4
+          },
+          {
+            "key": "5",
+            "label": "5시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -4235.38,
+            "returnRatePct": -0.42
+          },
+          {
+            "key": "6",
+            "label": "6시",
+            "sellCount": 2,
+            "winRatePct": 0.0,
+            "realizedPnl": -20030.63,
+            "returnRatePct": -1.83
+          },
+          {
+            "key": "9",
+            "label": "9시",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 42592.76,
+            "returnRatePct": 4946.89
+          },
+          {
+            "key": "11",
+            "label": "11시",
+            "sellCount": 2,
+            "winRatePct": 0.0,
+            "realizedPnl": -76118.52,
+            "returnRatePct": -3.89
+          },
+          {
+            "key": "12",
+            "label": "12시",
+            "sellCount": 2,
+            "winRatePct": 50.0,
+            "realizedPnl": 885564.89,
+            "returnRatePct": 25.03
+          },
+          {
+            "key": "13",
+            "label": "13시",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 37740.69,
+            "returnRatePct": 1.7
+          },
+          {
+            "key": "14",
+            "label": "14시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -9995.05,
+            "returnRatePct": -0.5
+          },
+          {
+            "key": "15",
+            "label": "15시",
+            "sellCount": 2,
+            "winRatePct": 50.0,
+            "realizedPnl": -2644.37,
+            "returnRatePct": -0.24
+          },
+          {
+            "key": "16",
+            "label": "16시",
+            "sellCount": 1,
+            "winRatePct": 100.0,
+            "realizedPnl": 5208.96,
+            "returnRatePct": 10.39
+          },
+          {
+            "key": "20",
+            "label": "20시",
+            "sellCount": 1,
+            "winRatePct": 0.0,
+            "realizedPnl": -217905.87,
+            "returnRatePct": -10.87
+          }
+        ],
+        "byHoldPeriod": [
+          {
+            "label": "1일 미만",
+            "cycleCount": 8,
+            "winRatePct": 0.0,
+            "realizedPnl": -187999.39,
+            "avgReturnRatePct": -1.39
+          },
+          {
+            "label": "1일~1주",
+            "cycleCount": 3,
+            "winRatePct": 66.67,
+            "realizedPnl": 1999.97,
+            "avgReturnRatePct": 0.38
+          },
+          {
+            "label": "1주~1개월",
+            "cycleCount": 3,
+            "winRatePct": 33.33,
+            "realizedPnl": -215291.0,
+            "avgReturnRatePct": -1.02
+          },
+          {
+            "label": "1개월 이상",
+            "cycleCount": 2,
+            "winRatePct": 100.0,
+            "realizedPnl": 1029485.04,
+            "avgReturnRatePct": 2486.66
+          }
+        ],
+        "recentTrades": [
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-30T02:09:00Z",
+            "quantity": 366.71847774,
+            "avgBuyPrice": 2665.36,
+            "sellPrice": 2561.58,
+            "realizedPnl": -38059.27,
+            "returnRatePct": -3.89,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-30T02:07:34Z",
+            "quantity": 366.71847774,
+            "avgBuyPrice": 2665.36,
+            "sellPrice": 2561.58,
+            "realizedPnl": -38059.25,
+            "returnRatePct": -3.89,
+            "win": false
+          },
+          {
+            "market": "KRW-DOGE",
+            "soldAt": "2026-01-29T21:07:28Z",
+            "quantity": 5176.06936417,
+            "avgBuyPrice": 173.43,
+            "sellPrice": 169.58,
+            "realizedPnl": -19966.68,
+            "returnRatePct": -2.22,
+            "win": false
+          },
+          {
+            "market": "KRW-USDT",
+            "soldAt": "2026-01-29T17:04:52Z",
+            "quantity": 690.60773481,
+            "avgBuyPrice": 1451.62,
+            "sellPrice": 1458.35,
+            "realizedPnl": 4644.34,
+            "returnRatePct": 0.46,
+            "win": true
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-28T11:39:18Z",
+            "quantity": 643.29373013,
+            "avgBuyPrice": 3116.77,
+            "sellPrice": 2778.04,
+            "realizedPnl": -217905.87,
+            "returnRatePct": -10.87,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-15T03:44:34Z",
+            "quantity": 638.77355478,
+            "avgBuyPrice": 3158.88,
+            "sellPrice": 3059.33,
+            "realizedPnl": -63586.7,
+            "returnRatePct": -3.15,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-14T18:31:27Z",
+            "quantity": 631.91153239,
+            "avgBuyPrice": 3172.91,
+            "sellPrice": 3157.09,
+            "realizedPnl": -10000.0,
+            "returnRatePct": -0.5,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-14T05:41:08Z",
+            "quantity": 629.92282206,
+            "avgBuyPrice": 3182.93,
+            "sellPrice": 3167.06,
+            "realizedPnl": -9995.05,
+            "returnRatePct": -0.5,
+            "win": false
+          },
+          {
+            "market": "KRW-BTC",
+            "soldAt": "2026-01-13T20:10:58Z",
+            "quantity": 0.00723145,
+            "avgBuyPrice": 138630712.13,
+            "sellPrice": 138045023.74,
+            "realizedPnl": -4235.38,
+            "returnRatePct": -0.42,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-13T19:25:19Z",
+            "quantity": 323.10177706,
+            "avgBuyPrice": 3102.74,
+            "sellPrice": 3090.26,
+            "realizedPnl": -4033.1,
+            "returnRatePct": -0.4,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2026-01-12T04:06:31Z",
+            "quantity": 735.95526063,
+            "avgBuyPrice": 3009.05,
+            "sellPrice": 3060.33,
+            "realizedPnl": 37740.69,
+            "returnRatePct": 1.7,
+            "win": true
+          },
+          {
+            "market": "KRW-DOGE",
+            "soldAt": "2025-12-03T07:30:35Z",
+            "quantity": 248.75621891,
+            "avgBuyPrice": 201.5,
+            "sellPrice": 222.44,
+            "realizedPnl": 5208.96,
+            "returnRatePct": 10.39,
+            "win": true
+          },
+          {
+            "market": "KRW-BTC",
+            "soldAt": "2025-11-11T06:55:05Z",
+            "quantity": 0.00063123,
+            "avgBuyPrice": 154392010.22,
+            "sellPrice": 155981080.68,
+            "realizedPnl": 1003.07,
+            "returnRatePct": 1.03,
+            "win": true
+          },
+          {
+            "market": "KRW-USDT",
+            "soldAt": "2025-11-11T06:53:55Z",
+            "quantity": 671.72204169,
+            "avgBuyPrice": 1488.71,
+            "sellPrice": 1483.28,
+            "realizedPnl": -3647.44,
+            "returnRatePct": -0.36,
+            "win": false
+          },
+          {
+            "market": "KRW-USDT",
+            "soldAt": "2025-10-29T16:06:31Z",
+            "quantity": 65.64013183,
+            "avgBuyPrice": 1523.8,
+            "sellPrice": 1484.28,
+            "realizedPnl": -2594.09,
+            "returnRatePct": -2.59,
+            "win": false
+          },
+          {
+            "market": "KRW-XRP",
+            "soldAt": "2025-07-18T03:14:43Z",
+            "quantity": 500.21382142,
+            "avgBuyPrice": 3040.13,
+            "sellPrice": 4937.63,
+            "realizedPnl": 949151.59,
+            "returnRatePct": 62.41,
+            "win": true
+          },
+          {
+            "market": "KRW-ONDO",
+            "soldAt": "2025-06-19T21:52:39Z",
+            "quantity": 186.74136322,
+            "avgBuyPrice": 1068.66,
+            "sellPrice": 1068.32,
+            "realizedPnl": -63.95,
+            "returnRatePct": -0.03,
+            "win": false
+          },
+          {
+            "market": "KRW-BTC",
+            "soldAt": "2025-06-18T00:17:40Z",
+            "quantity": 0.00029955,
+            "avgBuyPrice": 2874311.47,
+            "sellPrice": 145063454.68,
+            "realizedPnl": 42592.76,
+            "returnRatePct": 4946.89,
+            "win": true
+          }
+        ]
+      },
+      "review": {
+        "from": "2000-01-01",
+        "to": "2026-12-04",
+        "status": "OK",
+        "sellCount": 18,
+        "review": {
+          "headline": "총 18회의 매매로 전체 수익률 +3.29%를 기록한 기간",
+          "strengths": [
+            "금요일에 총 6회 매도하여 실현 손익 +857,647원 (이익), 수익률 +15.38%로 가장 좋은 성과를 냈어요.",
+            "1개월 이상 보유 기간별 통계에서 투자 횟수 2회 (표본 적음), 승률 100.00%, 실현 손익 +1,029,485원 (이익)을 기록하며 장기 보유에서 큰 수익을 거두었어요.",
+            "BTC 코인별 통계에서 매도 횟수 3회, 승률 66.67%, 실현 손익 +39,360원 (이익), 수익률 +3.58%로 안정적인 매매를 보였어요."
+          ],
+          "weaknesses": [
+            "기간 전체 승률이 33.33%에 그쳤고 최대 연패가 6회에 달해 전반적인 매매 타이밍이 아쉬웠어요.",
+            "1일 미만 보유 기간별 통계에서 투자 횟수 8회, 승률 0.00%, 실현 손익 -187,999원 (손실)을 기록하며 단기 매매에서 잦은 손실을 보았어요.",
+            "수요일에 6회 매도하며 실현 손익 -188,368원 (손실), 수익률 -3.11%로 특정 요일에 손실이 집중되었어요."
+          ],
+          "suggestions": [
+            "1일 미만 보유 기간별 통계에서 0.00%의 승률을 기록했으므로, 성급한 초단기 매매를 줄이고 보유 기간을 길게 가져가는 연습을 해 보세요.",
+            "최대 연패가 6회였던 점을 감안하여, 연속으로 손실이 발생할 경우 매매를 잠시 멈추고 냉정하게 시장을 바라보는 휴식 원칙을 세워 보세요.",
+            "수요일과 목요일의 실현 손익이 각각 -188,368원 (손실), -76,181원 (손실)로 부진했으니, 주중 중후반 매매 비중이나 전략을 점검해 보세요."
+          ]
+        },
+        "message": null,
+        "model": "gemini-3.5-flash-lite",
+        "promptVersion": "review_v2",
+        "generatedAt": "2026-12-03T21:04:24.908902Z",
+        "stale": false
+      }
+    }
+  ]
+}
