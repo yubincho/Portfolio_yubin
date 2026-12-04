@@ -31,6 +31,17 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
     @Query("SELECT MAX(s.soldAt) FROM TradeSell s WHERE s.soldAt < :end")
     OffsetDateTime findLastSoldAtBefore(@Param("end") OffsetDateTime end);
 
+    /**
+     * 손익 계산에서 빠진 매도의 가장 최근 시각: 체결된 매도 주문인데 trade_sell에 줄이 없는 것.
+     * 보유 수량 없이 판 기록(밖에서 입금한 코인)이라 원가를 몰라 계산기가 건너뛴 매도예요 (설계 결정 4번).
+     */
+    @Query("""
+            SELECT MAX(o.orderedAt) FROM BithumbOrder o
+            WHERE o.side = 'ask' AND o.executedVolume > 0 AND o.orderedAt < :end
+              AND NOT EXISTS (SELECT s.id FROM TradeSell s WHERE s.sellOrderUuid = o.orderUuid)
+            """)
+    OffsetDateTime findLastExcludedSellAtBefore(@Param("end") OffsetDateTime end);
+
     /** 기간 안의 매도를 최근 순으로 (start 포함, end 미포함) */
     List<TradeSell> findBySoldAtGreaterThanEqualAndSoldAtLessThanOrderBySoldAtDesc(
             OffsetDateTime start, OffsetDateTime end, Pageable pageable);

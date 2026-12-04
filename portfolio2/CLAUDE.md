@@ -47,9 +47,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `AgentServiceTest` (7개, 거절 이유·걸린 시간 포함), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
   - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
-  - `StatsServiceTest` (2개, 요약의 가장 최근 매도 날짜 `lastSoldDate`를 한국 시간으로)
+  - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 90개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 96개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -150,7 +150,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - Spring `POST /api/agent/ask` → FastAPI 호출 (타임아웃 + 실패 시 대체 응답, 리뷰 API와 같은 방식)
    - 도구 4개(Spring API): summary, by-market, positions, dashboard. user_id는 코드가 넣고 LLM은 못 바꿈 (지금은 고정값, 나중에 로그인 정보)
    - 흐름: 질문 검사(키워드, LLM 없이) → 도구 선택·실행 → 답 쓰기 → 숫자 검증(코드) → 틀리면 한 번만 다시 쓰기
-   - ✅ 추가: 기간 매도 0건이면 답 쓰기 LLM 없이 코드(`no_sells.py`)가 "가장 최근 매도는 ○월 ○일" 안내. Spring 요약에 `lastSoldDate` 추가
+   - ✅ 추가: 기간 매도 0건이면 답 쓰기 LLM 없이 코드(`no_sells.py`)가 "손익을 계산할 수 있는 가장 최근 매도는 ○월 ○일" 안내. 그 뒤에 손익에서 뺀 매도(입금 코인)가 있으면 이유 한 줄 추가. Spring 요약에 `lastSoldDate`, `lastExcludedSellDate`(체결된 매도인데 trade_sell에 없는 주문) 추가
      (9/5~12/5 0건은 버그 아님: trade_sell 마지막 매도 1/30, 그 뒤 매도 주문은 입금 USDT라 설계 결정 4번으로 제외)
    - 질문 하나에 LLM 최대 4번, 도구 최대 3번. 기존 `GEMINI_MODELS` 자동 전환·타임아웃 재사용
    - ✅ 추가: 응답 `used_tools`에 도구별 조회 기간(from_date, to_date), Spring 서킷 브레이커, 실패한 Gemini 모델 5분 건너뛰기

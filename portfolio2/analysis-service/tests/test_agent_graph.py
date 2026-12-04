@@ -201,8 +201,9 @@ def test_매매_기록_질문은_거절하지_않는다():
 
 ZERO_SUMMARY = {**FAKE_SUMMARY, "sellCount": 0, "winCount": 0, "winRatePct": 0, "realizedPnl": 0,
                 "returnRatePct": 0, "feeKrw": 0, "closedCycleCount": 0, "avgHoldHours": None,
-                "lastSoldDate": "2026-01-30"}
-NO_SELL_ANSWER = "이 기간(9/5~12/5)에는 매도 기록이 없어요. 가장 최근 매도는 1월 30일이에요. 기간을 넓혀서 물어보시겠어요?"
+                "lastSoldDate": "2026-01-30", "lastExcludedSellDate": None}
+NO_SELL_ANSWER = ("이 기간(9/5~12/5)에는 매도 기록이 없어요. 손익을 계산할 수 있는 가장 최근 매도는 1월 30일이에요. "
+                  "기간을 넓혀서 물어보시겠어요?")
 
 
 def test_기간_매도_0건이면_답_쓰기_LLM을_부르지_않고_정해진_문구():
@@ -213,7 +214,8 @@ def test_기간_매도_0건이면_답_쓰기_LLM을_부르지_않고_정해진_�
     assert res.verified and not res.refused
     assert [schema for schema, _ in llm.calls] == [ToolPlan]     # 도구 고르기 1번뿐, 답 쓰기는 안 함
     assert len(tool.calls) == 1
-    assert "손익" not in res.answer and "수수료" not in res.answer and "%" not in res.answer
+    # 손익·수익률·수수료 숫자를 말하지 않아요 ("손익을 계산할 수 있는"이라는 말은 괜찮아요)
+    assert "원" not in res.answer and "%" not in res.answer and "수수료" not in res.answer
 
 
 def test_코인별_도구만_불렀으면_가장_최근_매도_날짜를_요약_API에서_받아_온다():
@@ -248,3 +250,11 @@ def test_매도가_있으면_0건_문구를_쓰지_않는다():
     agent, _, _ = _agent()
     res = agent.ask("최근 3개월 손익은?", "owner", today=TODAY)
     assert res.answer == GOOD
+
+
+def test_마지막_매도_뒤_외부_입금_코인_매도가_있으면_안내_한_줄():
+    summary = {**ZERO_SUMMARY, "lastExcludedSellDate": "2026-07-28"}
+    agent, llm, _ = _agent(tool=FakeTool({"get_summary": summary}))
+    res = agent.ask("최근 3개월 코인 손익은?", "owner", today=TODAY)
+    assert res.answer == NO_SELL_ANSWER + "\n(밖에서 입금한 코인을 판 기록은 원가를 몰라 손익에서 빼요)"
+    assert len(llm.calls) == 1

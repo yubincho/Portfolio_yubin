@@ -18,7 +18,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * 요약 통계의 lastSoldDate(가장 최근 매도 날짜) 테스트. DB 없이 저장소를 가짜(Mockito)로 바꿔서 실행해요.
+ * 요약 통계의 lastSoldDate(손익을 계산한 가장 최근 매도 날짜)와 lastExcludedSellDate(손익에서 뺀 매도 날짜) 테스트. DB 없이 저장소를 가짜(Mockito)로 바꿔서 실행해요.
  * 기간 안에 매도가 0건일 때 에이전트가 "가장 최근 매도는 ○월 ○일이에요"라고 안내하는 데 쓰여요.
  */
 class StatsServiceTest {
@@ -66,5 +66,24 @@ class StatsServiceTest {
         when(sells.findLastSoldAtBefore(any())).thenReturn(null);
 
         assertThat(service.summary(FROM, TO).lastSoldDate()).isNull();
+    }
+
+    @Test
+    void 손익에서_뺀_매도_날짜도_한국_시간으로_따로_준다() {
+        when(sells.findLastSoldAtBefore(any()))
+                .thenReturn(OffsetDateTime.of(2026, 1, 29, 16, 0, 0, 0, ZoneOffset.UTC));
+        // UTC 7월 27일 15시 30분 = 한국 7월 28일 0시 30분
+        when(sells.findLastExcludedSellAtBefore(any()))
+                .thenReturn(OffsetDateTime.of(2026, 7, 27, 15, 30, 0, 0, ZoneOffset.UTC));
+
+        StatsDto.Summary s = service.summary(FROM, TO);
+
+        assertThat(s.lastSoldDate()).isEqualTo(LocalDate.of(2026, 1, 30));
+        assertThat(s.lastExcludedSellDate()).isEqualTo(LocalDate.of(2026, 7, 28));
+    }
+
+    @Test
+    void 손익에서_뺀_매도가_없으면_lastExcludedSellDate는_null() {
+        assertThat(service.summary(FROM, TO).lastExcludedSellDate()).isNull();
     }
 }

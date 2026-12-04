@@ -213,25 +213,24 @@ class TradeJournalAgent:
         return {"tool_results": results, "tool_calls": used}
 
     def _no_sells(self, s: AgentState) -> dict:
-        """기간 매도 0건: 손익·수익률·수수료를 말하지 않고, 가장 최근 매도 날짜와 함께 정해진 문구로 답해요"""
+        """기간 매도 0건: 손익·수익률·수수료를 말하지 않고, 손익을 계산할 수 있는 가장 최근 매도 날짜와 함께 정해진 문구로 답해요"""
         period_from, period_to = no_sells.no_sell_period(s["tool_results"])
         from_date = _parse_date(period_from)
         to_date = _parse_date(period_to) or s["today"]
-        last_sold = no_sells.last_sold_date(s["tool_results"])
-        if last_sold == no_sells.UNKNOWN:
-            last_sold = self._fetch_last_sold(from_date, to_date, s["user_id"])
-        answer = no_sells.no_sells_answer(from_date, to_date, last_sold, s["today"])
+        dates = no_sells.sell_dates(s["tool_results"])
+        if dates is None:
+            dates = self._fetch_sell_dates(from_date, to_date, s["user_id"])
+        answer = no_sells.no_sells_answer(from_date, to_date, dates, s["today"])
         return {"answer": answer, "verified": True}
 
-    def _fetch_last_sold(self, from_date: date | None, to_date: date, user_id: str):
-        """코인별 도구만 불렀을 때: Spring 요약 API에서 가장 최근 매도 날짜를 받아 와요 (LLM 아님)"""
+    def _fetch_sell_dates(self, from_date: date | None, to_date: date, user_id: str):
+        """코인별 도구만 불렀을 때: Spring 요약 API에서 매도 날짜들을 받아 와요 (LLM 아님). 실패하면 None"""
         try:
             raw = self._tool("get_summary", from_date, to_date, user_id).raw
         except ToolError as e:
             log.warning("가장 최근 매도 날짜를 못 받아 왔어요: %s", e)
-            return no_sells.UNKNOWN
-        value = raw.get("lastSoldDate")
-        return date.fromisoformat(value) if value else None
+            return None
+        return no_sells.SellDates.from_summary(raw)
 
     def _write_answer(self, s: AgentState) -> dict:
         try:
