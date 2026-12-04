@@ -47,6 +47,11 @@ agent:
   # 이 값이 맞을 때만 X-User-Id 헤더를 믿어요. 비워 두면 헤더를 항상 무시해요. (값은 커밋 금지)
   internal-token:
 
+# CORS: 브라우저에서 이 API를 부를 수 있는 화면 주소 (쉼표로 구분, "*" 금지)
+app:
+  cors:
+    allowed-origins: http://localhost:[*],https://yubincho.github.io
+
 # 서킷 브레이커 (Spring → analysis-service 호출: 리뷰, 에이전트)
 # 상태 보기: GET /actuator/circuitbreakers, GET /actuator/health
 resilience4j:

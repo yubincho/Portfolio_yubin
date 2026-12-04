@@ -37,13 +37,17 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Python 스크립트: `uv run python -m scripts.<파일이름>` (`-m`으로 실행해야 `app` 패키지를 찾아요)
 - 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`)
   → `portfolio2/dashboard/data/dashboard.json`
+- 채팅 예시 답변 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_agent_examples` → `dashboard/data/agent_examples.json`
+- 대시보드 보기: `dashboard` 폴더에서 `python -m http.server 5500` → `http://localhost:5500` (파일을 직접 열면 CORS·fetch가 막혀요)
+  - 서버 주소는 `dashboard/js/config.js`의 `API_BASE` 한 곳. 서버가 꺼져 있으면 예시 모드
 - Java 테스트 (Spring 없이 실행되는 순수 단위 테스트):
   - `AverageCostCalculatorTest` (8개)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
   - `AgentServiceTest` (5개), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
   - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
+  - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 63개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 68개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -157,6 +161,34 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 
 일 (12-06)
 5. HTML 대시보드 + 채팅창 (어두운 배경 + 주황 포인트, 로고는 BitAnalyzer. 빗썸 로고 사용 금지). 채팅창은 Spring `POST /api/agent/ask` 호출
+   - ✅ 채팅창(라이브/예시 모드, CORS)은 토요일에 먼저 만듦. 남은 것: 통계 차트
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
+   - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
+7. 배포 (사용자 지시 원문 요약, 일요일에 실행)
+   Render(Spring, FastAPI 무료 웹 서비스) + Neon(PostgreSQL 무료) + GitHub Pages(대시보드). 빗썸 수집은 배포하지 않고 로컬에서만.
+   1) DB (Neon)
+      - 필요한 테이블만 로컬 DB → Neon으로 옮기는 스크립트 (수집이 끝난 뒤 사용자가 실행). 기존 데이터는 지우고 다시 넣기
+      - Neon에도 SELECT만 되는 analyst 계정, 배포된 서버는 이 계정으로만 접속. 연결은 SSL(sslmode=require)
+      - 주문 ID·계좌 정보처럼 대시보드에 필요 없는 컬럼은 옮기지 않기
+   2) Spring (Render, Docker)
+      - Dockerfile, 메모리 한도 `-Xmx300m` 정도
+      - `prod` 프로필: 빗썸 수집 Runner 끄기, 빗썸 키 넣지 않기
+      - DB 주소·비밀번호·내부 토큰·FastAPI 주소는 모두 Render 환경 변수 (파일에 적지 않기)
+      - CORS: GitHub Pages 주소와 `http://localhost:*`만
+      - Actuator: prod에서는 health만 공개
+      - 사용량 제한: `/api/agent/ask`, `/api/review`에 IP당 1분 3번, 하루 20번, 서버 전체 하루 200번. 넘으면 429 + ErrorResponse, ErrorCode에 TOO_MANY_REQUESTS 추가
+   3) FastAPI (Render, Python)
+      - 내부 토큰이 없거나 틀리면 모든 요청 401 (`/health`만 예외)
+      - GEMINI_API_KEY, LangSmith 키, DB 접속 정보는 Render 환경 변수
+   4) 대시보드
+      - API_BASE를 Render의 Spring 주소로 바꾸기
+      - 열자마자 Spring `/actuator/health`로 서버 깨우기 + "서버를 깨우는 중이에요 (최대 1~2분)" 표시
+      - 깨우지 못하거나 시간이 넘으면 예시 모드로
+      - 서버를 계속 깨워 두는 주기적 ping은 넣지 않기 (무료 시간 아끼기)
+   5) 확인과 문서
+      - 배포 후 확인: 통계 API, 리뷰, 에이전트 질문, 사용량 제한(1분 안 4번째 요청이 429), 토큰 없이 FastAPI 부르면 401
+      - SECURITY_GUIDE.md에 배포 규칙(환경 변수, Neon analyst 계정, 공개 범위, 사용량 제한)
+      - README "배포 구조" TODO를 그림과 함께 채우기
+      - 비밀 정보 검사 후 커밋까지만, push는 사용자 확인 뒤
 
 보류: GitHub Pages 배포 + GitHub Actions CI (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요), 빗썸 웹소켓 v1 → v2 마이그레이션, `BithumbOrderCheckRunner`(주석 처리된 확인용, 삭제 가능), portfolio1 README 정리, 구글 클라우드 요금(Cloud Composer) 확인, 안 쓰는 openfeign 의존성 정리, 리뷰 프롬프트 v3(표본 충분한 항목 우선).

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BitAnalyzer — 매매 기록 대시보드</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/chat.css">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f1115] text-[#e6e8ee]">
+  <header class="border-b border-[#2a2f3a]">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+      <h1 class="text-xl font-bold tracking-tight">Bit<span class="text-[#ff8a1f]">Analyzer</span></h1>
+      <p class="text-sm text-[#9aa3b2]">개인 암호화폐 매매 기록 분석</p>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-5 py-8">
+    <!-- 통계 차트 영역은 여기에 추가 예정 (data/dashboard.json 사용) -->
+
+    <section aria-labelledby="chat-title"
+             class="flex h-[min(720px,calc(100vh-140px))] min-h-[480px] flex-col rounded-2xl border border-[#2a2f3a] bg-[#171a21]">
+      <div class="flex items-center justify-between gap-3 border-b border-[#2a2f3a] px-5 py-4">
+        <div>
+          <h2 id="chat-title" class="text-base font-semibold">매매 기록 AI에게 물어보기</h2>
+          <p class="mt-1 flex items-center gap-2 text-sm text-[#9aa3b2]">
+            <span id="chat-status-dot" class="status-dot" data-mode="connecting"></span>
+            <span id="chat-status" role="status" aria-live="polite">서버에 연결하는 중이에요…</span>
+          </p>
+        </div>
+        <button id="chat-retry" type="button" hidden
+                class="rounded-lg border border-[#2a2f3a] px-3 py-1.5 text-sm text-[#e6e8ee] hover:border-[#ff8a1f]">
+          다시 연결
+        </button>
+      </div>
+
+      <div id="chat-log" class="flex-1 px-5 py-4" aria-live="polite"></div>
+
+      <div id="chat-examples" class="flex flex-wrap gap-2 px-5 pb-3" hidden></div>
+
+      <form id="chat-form" class="flex gap-2 border-t border-[#2a2f3a] p-4">
+        <label for="chat-input" class="sr-only">질문</label>
+        <input id="chat-input" type="text" maxlength="500" autocomplete="off" disabled
+               class="flex-1 rounded-xl border border-[#2a2f3a] bg-[#0f1115] px-4 py-2.5 text-[15px] placeholder-[#6b7383] focus:border-[#ff8a1f] focus:outline-none">
+        <button id="chat-send" type="submit" disabled
+                class="rounded-xl bg-[#ff8a1f] px-5 py-2.5 text-[15px] font-semibold text-[#1a1206] hover:bg-[#ff9d42]">
+          보내기
+        </button>
+      </form>
+      <p class="px-5 pb-4 text-xs text-[#6b7383]">
+        투자 권유나 가격 예측은 답하지 않아요. 숫자는 평균 단가 방식으로 계산한 실제 매매 기록이에요.
+      </p>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/chat.js"></script>
+</body>
+</html>
