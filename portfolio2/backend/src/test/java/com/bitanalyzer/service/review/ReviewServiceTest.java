@@ -12,7 +12,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.server.ResponseStatusException;
+import com.bitanalyzer.exception.BitAnalyzerException;
+import com.bitanalyzer.exception.enums.ErrorCode;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -141,7 +142,9 @@ class ReviewServiceTest {
     @Test
     void from이_to보다_늦으면_400이고_분석_서버를_부르지_않는다() {
         assertThatThrownBy(() -> reviewService.review(TO, FROM))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(BitAnalyzerException.class)
+                .extracting(e -> ((BitAnalyzerException) e).getErrorCode())
+                .isEqualTo(ErrorCode.INVALID_INPUT_VALUE);
 
         server.verify();   // 요청이 하나도 없어야 통과
     }

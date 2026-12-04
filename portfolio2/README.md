@@ -35,6 +35,21 @@ Java Spring 백엔드와 Python 분석 서비스를 분리한
 
 <br>
 
+## API 응답 규칙: 에러 응답 vs 부가 기능 대체 응답
+
+| 경우 | 예 | HTTP 상태 | 응답 모양 |
+|---|---|---|---|
+| **요청 자체가 실패** (고객 요청이 잘못됨) | 깨진 JSON, 빈 질문, `from > to`, 잘못된 날짜 형식 | 400 | `ErrorResponse` {status, code, message, detail} |
+| | 없는 주소 / 지원하지 않는 메서드 / 지원하지 않는 Content-Type | 404 / 405 / 415 | `ErrorResponse` |
+| **서버 오류** (예상 못 한 에러) | 버그, DB 오류 | 500 | `ErrorResponse` (내부 정보 없이 고정 문구, 자세한 건 로그에만) |
+| **부가 기능(AI) 실패** (요청은 정상) | Gemini 바쁨(503), FastAPI 꺼짐, 시간 초과, 서킷 OPEN | **200** | `status: "UNAVAILABLE"` + `message` (안내 문구) |
+| 부가 기능 정상 | 리뷰 생성, 에이전트 답 | 200 | `status: "OK"` (리뷰는 매도가 없으면 `"NO_TRADES"`) |
+
+- 에러 응답의 `code`·`message`는 `ErrorCode` 한 곳에서 관리해요. 우리 코드는 `BitAnalyzerException(ErrorCode, 자세한 이유)`를 던지고, `GlobalExceptionHandler`가 `ErrorResponse`로 바꿔요.
+- AI 실패를 200으로 주는 이유: 고객 요청은 잘못이 없고, 리뷰·채팅은 "있으면 좋은" 기능이라 대시보드의 나머지는 그대로 써야 해요. 화면은 `status`를 보고 안내 문구를 보여줘요.
+
+<br>
+
 ## 현재까지 구현
 - 빗썸 API 연동으로 개인 거래·자산 데이터 수집
 - 거래 데이터 저장용 테이블 설계

@@ -1,6 +1,8 @@
 package com.bitanalyzer.service;
 
 
+import com.bitanalyzer.exception.BitAnalyzerException;
+import com.bitanalyzer.exception.enums.ErrorCode;
 import com.bitanalyzer.config.analysis.AnalysisClient;
 import com.bitanalyzer.dto.ReviewDto;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -11,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -43,7 +44,7 @@ public class ReviewService {
         LocalDate f = (from != null) ? from : EARLIEST;
         LocalDate t = (to != null) ? to : LocalDate.now(KST);
         if (f.isAfter(t)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from은 to보다 늦을 수 없어요");
+            throw new BitAnalyzerException(ErrorCode.INVALID_INPUT_VALUE, "from은 to보다 늦을 수 없어요");
         }
 
         try {

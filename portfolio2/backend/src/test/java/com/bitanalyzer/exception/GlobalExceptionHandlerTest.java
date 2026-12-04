@@ -1,6 +1,7 @@
 package com.bitanalyzer.exception;
 
 
+import com.bitanalyzer.exception.enums.ErrorCode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -53,9 +54,14 @@ class GlobalExceptionHandlerTest {
             return "ok";
         }
 
+        @GetMapping("/fake/period")
+        String period() {
+            throw new BitAnalyzerException(ErrorCode.INVALID_INPUT_VALUE, "from은 to보다 늦을 수 없어요");
+        }
+
         @GetMapping("/fake/conflict")
         String conflict() {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "from은 to보다 늦을 수 없어요");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리 중인 요청이에요");
         }
 
         @GetMapping("/fake/boom")
@@ -80,7 +86,7 @@ class GlobalExceptionHandlerTest {
         mockMvc.perform(post("/fake/ask").contentType(MediaType.APPLICATION_JSON).content("{\"question\": "))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
-                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.MSG_BAD_JSON));
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.DETAIL_BAD_JSON));
     }
 
     @Test
@@ -144,7 +150,8 @@ class GlobalExceptionHandlerTest {
     void 없는_주소는_404() throws Exception {
         mockMvc.perform(get("/fake/nothing-here"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value(ErrorCode.RESOURCE_NOT_FOUND.getMessage()));
     }
 
     @Test
@@ -158,16 +165,27 @@ class GlobalExceptionHandlerTest {
     @Test
     void JSON이_아닌_형식은_415() throws Exception {
         mockMvc.perform(post("/fake/ask").contentType(MediaType.TEXT_PLAIN).content("질문"))
-                .andExpect(status().isUnsupportedMediaType());
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.code").value("UNSUPPORTED_MEDIA_TYPE"));
     }
 
     // ---------- ResponseStatusException, 500 ----------
 
     @Test
-    void ResponseStatusException은_원래_상태_코드_그대로() throws Exception {
+    void 우리_코드의_BitAnalyzerException은_ErrorCode의_상태와_문구_detail에_이유() throws Exception {
+        mockMvc.perform(get("/fake/period"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT_VALUE"))
+                .andExpect(jsonPath("$.message").value(ErrorCode.INVALID_INPUT_VALUE.getMessage()))
+                .andExpect(jsonPath("$.detail").value("from은 to보다 늦을 수 없어요"));
+    }
+
+    @Test
+    void Spring이_던진_ResponseStatusException은_원래_상태_코드_그대로() throws Exception {
         mockMvc.perform(get("/fake/conflict"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("from은 to보다 늦을 수 없어요"));
+                .andExpect(jsonPath("$.code").value("CONFLICT"))
+                .andExpect(jsonPath("$.message").value("이미 처리 중인 요청이에요"));
     }
 
     @Test

@@ -1,6 +1,8 @@
 package com.bitanalyzer.service;
 
 
+import com.bitanalyzer.exception.BitAnalyzerException;
+import com.bitanalyzer.exception.enums.ErrorCode;
 import com.bitanalyzer.domain.tradeCycle.TradeCycle;
 import com.bitanalyzer.domain.tradeCycle.repository.TradeCycleRepository;
 import com.bitanalyzer.domain.tradeSell.TradeSell;
@@ -8,10 +10,8 @@ import com.bitanalyzer.domain.tradeSell.repository.TradeSellRepository;
 import com.bitanalyzer.dto.StatsDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -145,7 +145,7 @@ public class StatsService {
         LocalDate t = (to != null) ? to : LocalDate.now(KST);
         LocalDate f = (from != null) ? from : firstTradeDate(t);
         if (f.isAfter(t)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "from은 to보다 늦을 수 없어요");
+            throw new BitAnalyzerException(ErrorCode.INVALID_INPUT_VALUE, "from은 to보다 늦을 수 없어요");
         }
         return new Period(f, t,
                 f.atStartOfDay(KST).toOffsetDateTime(),

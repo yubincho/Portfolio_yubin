@@ -29,9 +29,12 @@ import java.util.stream.Collectors;
 /**
  * 에러를 HTTP 상태 코드와 한국어 안내로 바꾸는 곳
  *
+ * 규칙: 우리 코드는 BitAnalyzerException(ErrorCode, 자세한 이유)을 던진다.
+ *       응답 모양은 ErrorResponse(status, code, message, detail) 하나, code·message는 ErrorCode에서만 가져온다.
+ *
  * - 요청이 잘못됨(깨진 JSON, 빠진 값, 형식이 틀린 날짜·숫자, 검증 실패) → 400
  * - 없는 주소 → 404, 지원하지 않는 HTTP 메서드 → 405, 지원하지 않는 Content-Type → 415
- * - ResponseStatusException → 던질 때 정한 상태 코드 그대로
+ * - ResponseStatusException → 던질 때 정한 상태 코드 그대로 (우리 코드는 안 씀. Spring이 직접 던질 때를 위한 안전망)
  * - 그 밖의 예상 못 한 에러만 500
  *
  * 보안: 응답에는 내부 정보(스택 트레이스, SQL, 클래스 이름, 라이브러리 에러 문장)를 넣지 않는다.
@@ -41,21 +44,18 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    static final String MSG_BAD_JSON = "요청 내용(JSON)을 읽을 수 없어요. 형식을 확인해 주세요.";
-    static final String MSG_NOT_FOUND = "요청한 주소를 찾을 수 없어요.";
-    static final String MSG_METHOD_NOT_ALLOWED = "이 주소에서 지원하지 않는 요청 방식이에요.";
-    static final String MSG_UNSUPPORTED_MEDIA_TYPE = "지원하지 않는 요청 형식이에요. Content-Type: application/json으로 보내 주세요.";
+    // 400의 detail(어디가 틀렸는지). code·message는 ErrorCode.INVALID_INPUT_VALUE
+    static final String DETAIL_BAD_JSON = "요청 내용(JSON)을 읽을 수 없어요. 형식을 확인해 주세요.";
 
     /** 커스텀 예외 (BitAnalyzerException): ErrorCode에 정한 상태 코드와 문구 */
     @ExceptionHandler(BitAnalyzerException.class)
     public ResponseEntity<ErrorResponse> handleBitAnalyzerException(BitAnalyzerException e) {
-        HttpStatus status = e.getErrorCode().getStatus();
-        if (status.is5xxServerError()) {
+        if (e.getErrorCode().getStatus().is5xxServerError()) {
             log.error("BitAnalyzerException 발생: {}", e.getErrorCode(), e);
         } else {
             log.warn("BitAnalyzerException 발생: {} | {}", e.getErrorCode(), e.getDetailMessage());
         }
-        return respond(status, e.getErrorCode().name(), e.getErrorCode().getMessage(), e.getDetailMessage());
+        return respond(e.getErrorCode(), e.getDetailMessage());
     }
 
     // ---------- 400: 요청이 잘못됨 ----------
@@ -98,7 +98,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException e) {
         log.warn("요청 본문 읽기 실패: {}", e.getMostSpecificCause().getClass().getSimpleName());
         String field = fieldPath(e.getCause());
-        return badRequest(field == null ? MSG_BAD_JSON : "'" + field + "' 값의 형식이 올바르지 않아요.");
+        return badRequest(field == null ? DETAIL_BAD_JSON : "'" + field + "' 값의 형식이 올바르지 않아요.");
     }
 
     /** 주소 뒤 값의 형식이 틀림. 예) ?from=2025-13-01, ?from=abc */
@@ -126,7 +126,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
     public ResponseEntity<ErrorResponse> handleNotFound(Exception e) {
         log.warn("없는 주소: {}", e.getMessage());
-        return respond(HttpStatus.NOT_FOUND, "NOT_FOUND", MSG_NOT_FOUND, null);
+        return respond(ErrorCode.RESOURCE_NOT_FOUND, null);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
@@ -135,15 +135,15 @@ public class GlobalExceptionHandler {
         String allowed = e.getSupportedHttpMethods() == null ? null
                 : "가능한 방식: " + e.getSupportedHttpMethods().stream().map(Object::toString).sorted()
                         .collect(Collectors.joining(", "));
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+        return ResponseEntity.status(ErrorCode.METHOD_NOT_ALLOWED.getStatus())
                 .headers(e.getHeaders())   // Allow 헤더 (어떤 메서드가 되는지)
-                .body(body(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", MSG_METHOD_NOT_ALLOWED, allowed));
+                .body(body(ErrorCode.METHOD_NOT_ALLOWED, allowed));
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException e) {
         log.warn("지원하지 않는 Content-Type: {}", e.getContentType());
-        return respond(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", MSG_UNSUPPORTED_MEDIA_TYPE, null);
+        return respond(ErrorCode.UNSUPPORTED_MEDIA_TYPE, null);
     }
 
     // ---------- 코드에서 상태를 정해 던진 예외 ----------
@@ -161,7 +161,9 @@ public class GlobalExceptionHandler {
         String name = status != null ? status.name() : String.valueOf(code.value());
         String message = e.getReason() != null ? e.getReason()
                 : status != null ? status.getReasonPhrase() : "요청을 처리할 수 없어요.";
-        return ResponseEntity.status(code).body(body(code, name, message, null));
+        // Spring이 정한 상태 코드라 ErrorCode에 없을 수 있어서, 이 처리기만 코드·문구를 직접 만든다
+        return ResponseEntity.status(code).body(ErrorResponse.builder()
+                .status(code.value()).code(name).message(message).build());
     }
 
     // ---------- 500: 예상 못 한 에러 ----------
@@ -170,26 +172,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(Exception e) {
         log.error("Unhandled Exception 발생", e);
-        return respond(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_SERVER_ERROR.name(),
-                ErrorCode.INTERNAL_SERVER_ERROR.getMessage(), null);
+        return respond(ErrorCode.INTERNAL_SERVER_ERROR, null);
     }
 
     // ---------- 도우미 ----------
 
     private static ResponseEntity<ErrorResponse> badRequest(String detail) {
-        return respond(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_INPUT_VALUE.name(),
-                ErrorCode.INVALID_INPUT_VALUE.getMessage(), detail);
+        return respond(ErrorCode.INVALID_INPUT_VALUE, detail);
     }
 
-    private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String code, String message, String detail) {
-        return ResponseEntity.status(status).body(body(status, code, message, detail));
+    private static ResponseEntity<ErrorResponse> respond(ErrorCode errorCode, String detail) {
+        return ResponseEntity.status(errorCode.getStatus()).body(body(errorCode, detail));
     }
 
-    private static ErrorResponse body(HttpStatusCode status, String code, String message, String detail) {
+    /** 상태 코드·code·message는 ErrorCode에서, detail(자세한 이유)만 따로 */
+    private static ErrorResponse body(ErrorCode errorCode, String detail) {
         return ErrorResponse.builder()
-                .status(status.value())
-                .code(code)
-                .message(message)
+                .status(errorCode.getStatus().value())
+                .code(errorCode.name())
+                .message(errorCode.getMessage())
                 .detail(detail)
                 .build();
     }
