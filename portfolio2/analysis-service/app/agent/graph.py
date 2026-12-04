@@ -1,8 +1,9 @@
 """
 매매 일지 Q&A 에이전트 (LangGraph)
 
-START → guard ─(투자 권유·예측)→ refuse → END
-          └→ plan_tools (LLM) → run_tools (코드) → write_answer (LLM) → verify (코드)
+START → guard ─(투자 권유·예측)→ refuse (INVESTMENT_ADVICE) → END
+          └→ plan_tools (LLM) ─(범위 밖: 날씨, 주식 등)→ refuse_out_of_scope (OUT_OF_SCOPE) → END
+                └→ run_tools (코드) → write_answer (LLM) → verify (코드)
                                                                       ├─ 통과 → END
                                                                       ├─ 실패(처음) → rewrite (LLM) → verify
                                                                       └─ 또 실패 → fallback → END
@@ -27,7 +28,7 @@ from zoneinfo import ZoneInfo
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
-from app.agent.guard import refusal_answer, should_refuse
+from app.agent.guard import out_of_scope_answer, refusal_answer, should_refuse
 from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, run_tool, takes_period
 from app.agent.verify import verify_answer
 from app.core.llm import LlmUnavailableError, generate_structured, remaining_seconds
@@ -72,6 +73,8 @@ class AgentState(TypedDict, total=False):
     rewrite_failed: bool     # 다시 쓰기 중 LLM을 못 쓰게 됨
     verified: bool
     refused: bool
+    refuse_reason: str | None  # INVESTMENT_ADVICE / OUT_OF_SCOPE
+    out_of_scope: bool       # plan_tools가 "매매 기록과 관계없는 질문"이라고 판단
     unavailable: str | None  # LLM을 못 쓰게 된 이유
 
 
@@ -113,7 +116,8 @@ class TradeJournalAgent:
             "verify_enabled": verify_enabled,
             "llm_calls": 0, "tool_calls": 0, "rewrites": 0,
             "tool_results": [], "problems": [], "model": None,
-            "refused": False, "verified": False, "unavailable": None,
+            "refused": False, "refuse_reason": None, "out_of_scope": False,
+            "verified": False, "unavailable": None,
         })
         if state.get("unavailable"):
             raise LlmUnavailableError(state["unavailable"])
@@ -122,6 +126,7 @@ class TradeJournalAgent:
             used_tools=[_used_tool(r, state["today"]) for r in state.get("tool_results", [])],
             verified=state.get("verified", False),
             refused=state.get("refused", False),
+            refuse_reason=state.get("refuse_reason"),
             model=state.get("model"),
             verify_problems=state.get("problems", []),
         )
@@ -132,6 +137,7 @@ class TradeJournalAgent:
         g = StateGraph(AgentState)
         g.add_node("guard", self._guard)
         g.add_node("refuse", self._refuse)
+        g.add_node("refuse_out_of_scope", self._refuse_out_of_scope)
         g.add_node("plan_tools", self._plan_tools)
         g.add_node("run_tools", self._run_tools)
         g.add_node("write_answer", self._write_answer)
@@ -142,7 +148,8 @@ class TradeJournalAgent:
         g.add_edge(START, "guard")
         g.add_conditional_edges("guard", lambda s: "refuse" if s["refused"] else "plan_tools")
         g.add_edge("refuse", END)
-        g.add_conditional_edges("plan_tools", lambda s: END if s.get("unavailable") else "run_tools")
+        g.add_conditional_edges("plan_tools", self._after_plan)
+        g.add_edge("refuse_out_of_scope", END)
         g.add_edge("run_tools", "write_answer")
         g.add_conditional_edges("write_answer", lambda s: END if s.get("unavailable") else "verify")
         g.add_conditional_edges("verify", self._after_verify)
@@ -156,7 +163,18 @@ class TradeJournalAgent:
         return {"refused": should_refuse(s["question"])}
 
     def _refuse(self, s: AgentState) -> dict:
-        return {"answer": refusal_answer(), "verified": True}
+        return {"answer": refusal_answer(), "verified": True, "refuse_reason": "INVESTMENT_ADVICE"}
+
+    def _refuse_out_of_scope(self, s: AgentState) -> dict:
+        """도구를 부르지 않고 정해진 문구로 거절 (LLM이 쓴 답이 아니라서 검증할 숫자도 없음)"""
+        return {"answer": out_of_scope_answer(), "verified": True, "refused": True,
+                "refuse_reason": "OUT_OF_SCOPE", "plan": []}
+
+    @staticmethod
+    def _after_plan(s: AgentState) -> str:
+        if s.get("unavailable"):
+            return END
+        return "refuse_out_of_scope" if s.get("out_of_scope") else "run_tools"
 
     def _plan_tools(self, s: AgentState) -> dict:
         prompt = PLAN_PROMPT.format(today=s["today"].isoformat(), weekday=WEEKDAYS[s["today"].weekday()],
@@ -171,7 +189,7 @@ class TradeJournalAgent:
                 planned = self._clean_plan(plan, s["today"]) or []
         except LlmUnavailableError as e:
             return {"unavailable": str(e)}
-        return {"plan": planned, "model": model, "llm_calls": calls}
+        return {"plan": planned, "model": model, "llm_calls": calls, "out_of_scope": plan.out_of_scope}
 
     def _run_tools(self, s: AgentState) -> dict:
         results, used = [], s["tool_calls"]

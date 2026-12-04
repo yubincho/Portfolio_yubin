@@ -31,6 +31,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class AgentServiceTest {
 
     private static final String BASE_URL = "http://analysis.test";
+    private static final long SLOW_RESPONSE_MS = 50;
 
     private MockRestServiceServer server;
     private AgentService agentService;
@@ -66,6 +67,8 @@ class AgentServiceTest {
                 new AgentDto.UsedTool("get_positions", null, null));
         assertThat(result.verified()).isTrue();
         assertThat(result.refused()).isFalse();
+        assertThat(result.refuseReason()).isNull();
+        assertThat(result.elapsedMs()).isGreaterThanOrEqualTo(0);
     }
 
     @Test
@@ -73,14 +76,53 @@ class AgentServiceTest {
         server.expect(requestTo(BASE_URL + "/agent/ask"))
                 .andRespond(withSuccess("""
                         {"answer": "투자 판단은 도와드릴 수 없어요.", "used_tools": [],
-                         "verified": true, "refused": true, "model": null, "verify_problems": []}
+                         "verified": true, "refused": true, "refuse_reason": "INVESTMENT_ADVICE",
+                         "model": null, "verify_problems": []}
                         """, MediaType.APPLICATION_JSON));
 
         AgentDto.Result result = agentService.ask("지금 팔까?");
 
         assertThat(result.status()).isEqualTo(AgentDto.Status.OK);
         assertThat(result.refused()).isTrue();
+        assertThat(result.refuseReason()).isEqualTo(AgentDto.RefuseReason.INVESTMENT_ADVICE);
         assertThat(result.usedTools()).isEmpty();
+    }
+
+    @Test
+    void 범위_밖_질문_거절은_이유가_OUT_OF_SCOPE() {
+        server.expect(requestTo(BASE_URL + "/agent/ask"))
+                .andRespond(withSuccess("""
+                        {"answer": "매매 기록에 대한 질문만 답할 수 있어요.", "used_tools": [],
+                         "verified": true, "refused": true, "refuse_reason": "OUT_OF_SCOPE",
+                         "model": "test-model", "verify_problems": []}
+                        """, MediaType.APPLICATION_JSON));
+
+        AgentDto.Result result = agentService.ask("오늘 서울 날씨 어때?");
+
+        assertThat(result.refused()).isTrue();
+        assertThat(result.refuseReason()).isEqualTo(AgentDto.RefuseReason.OUT_OF_SCOPE);
+    }
+
+    @Test
+    void 걸린_시간은_분석_서버를_기다린_시간을_포함한다() {
+        server.expect(requestTo(BASE_URL + "/agent/ask"))
+                .andRespond(request -> {
+                    sleepQuietly(SLOW_RESPONSE_MS);
+                    return withSuccess("""
+                            {"answer": "답", "used_tools": [], "verified": true, "refused": false,
+                             "model": "test-model", "verify_problems": []}
+                            """, MediaType.APPLICATION_JSON).createResponse(request);
+                });
+
+        assertThat(agentService.ask("최근 3개월 손익은?").elapsedMs()).isGreaterThanOrEqualTo(SLOW_RESPONSE_MS);
+    }
+
+    private static void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Test
@@ -106,6 +148,7 @@ class AgentServiceTest {
 
         assertThat(result.status()).isEqualTo(AgentDto.Status.UNAVAILABLE);
         assertThat(result.message()).contains("분석 서버");
+        assertThat(result.elapsedMs()).isGreaterThanOrEqualTo(0);   // 실패해도 걸린 시간은 넣는다
     }
 
     @Test

@@ -73,10 +73,10 @@
 "최근 3개월 코인별 손익은?" 같은 질문에, Spring 통계 API를 도구로 불러 **숫자 근거가 있는 답**을 줘요.
 
 ```
-질문 → guard ─(투자 권유·예측 "살까?", "오를까?")→ 거절 + 대신 물어볼 질문
+질문 → guard ─(투자 권유·예측 "살까?", "오를까?")→ 거절 (INVESTMENT_ADVICE)
          │ (LLM 없이 문형 규칙)
          ▼
-       plan (LLM: 도구와 기간 고르기, 오늘 날짜를 알려 줌)
+       plan (LLM: 도구와 기간 고르기, 오늘 날짜를 알려 줌) ─(날씨·주식·일반 상식)→ 거절 (OUT_OF_SCOPE)
          ▼
        tools (코드: Spring API 호출, user_id와 내부 토큰은 코드가 넣음)
          ▼
@@ -90,6 +90,7 @@
 
 - 한도: 질문 하나에 LLM 최대 4번, 도구 최대 3번, 전체 90초
 - 응답에는 쓴 도구와 **조회 기간**(`usedTools[].fromDate`, `toDate`)이 들어가서, 화면에서 어느 기간 숫자인지 보여 줘요.
+- 거절은 `refused=true`와 이유(`refuseReason`: `INVESTMENT_ADVICE` / `OUT_OF_SCOPE`)로 구분해요. 걸린 시간(`elapsedMs`)은 Spring이 요청을 받은 순간부터 재요.
 
 **user_id를 LLM이 정하지 못하게 한 이유**
 - LLM은 질문 글에 쉽게 흔들려요. "다른 사람 거 보여줘"라는 질문에 LLM이 user_id를 바꾸면 남의 데이터가 새어 나가요.

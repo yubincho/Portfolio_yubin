@@ -26,6 +26,12 @@ public class AgentDto {
         UNAVAILABLE     // analysis-service나 LLM 문제로 지금은 답을 만들 수 없음
     }
 
+    /** 거절 이유 */
+    public enum RefuseReason {
+        INVESTMENT_ADVICE,   // 투자 권유·가격 예측 질문 (규칙으로 거름)
+        OUT_OF_SCOPE         // 매매 기록과 관계없는 질문 (날씨, 주식, 일반 상식 등. LLM이 판단)
+    }
+
     /** 채팅창 → Spring */
     public record AskRequest(
             @NotBlank(message = "질문을 입력해 주세요")
@@ -39,10 +45,12 @@ public class AgentDto {
             String answer,
             List<UsedTool> usedTools,    // 부른 도구와 조회 기간 ("어느 기간 숫자인지" 화면에 보여주기용)
             boolean verified,            // 숫자 검증 통과 여부
-            boolean refused,             // 투자 권유·예측 질문이라 거절했는지
+            boolean refused,             // 거절했는지
+            RefuseReason refuseReason,   // 거절 이유 (거절이 아니면 null)
             String model,
             List<String> verifyProblems, // 검증에서 찾은 문제 (화면에서 "숫자 확인 필요" 안내용)
-            String message               // UNAVAILABLE일 때 안내 문구
+            String message,              // UNAVAILABLE일 때 안내 문구
+            long elapsedMs               // Spring이 요청을 받은 순간부터 응답할 때까지 걸린 시간
     ) {}
 
     /**
@@ -74,6 +82,7 @@ public class AgentDto {
             @JsonProperty("used_tools") List<AnalysisUsedTool> usedTools,
             boolean verified,
             boolean refused,
+            @JsonProperty("refuse_reason") RefuseReason refuseReason,
             String model,
             @JsonProperty("verify_problems") List<String> verifyProblems
     ) {}

@@ -45,11 +45,27 @@ SUGGESTED_QUESTIONS = [
 ]
 
 
+# 범위 밖 질문(날씨, 다른 주식, 일반 상식 등). 판단은 plan_tools의 LLM이 하고(out_of_scope), 문구는 여기 고정
+OUT_OF_SCOPE_MESSAGE = (
+    "죄송해요, 저는 내 암호화폐 매매 기록에 대한 질문만 답할 수 있어서 그 질문에는 답하기 어려워요."
+)
+
+
 def should_refuse(question: str) -> bool:
     """투자 권유·가격 예측·종목 추천 질문이면 True"""
     return bool(_REFUSE_PATTERN.search(question))
 
 
-def refusal_answer() -> str:
+def _with_suggestions(message: str) -> str:
     suggestions = "\n".join(f"- {q}" for q in SUGGESTED_QUESTIONS)
-    return f"{REFUSAL_MESSAGE}\n\n이렇게 물어봐 주세요:\n{suggestions}"
+    return f"{message}\n\n이렇게 물어봐 주세요:\n{suggestions}"
+
+
+def refusal_answer() -> str:
+    """투자 권유·예측 질문 거절 문구"""
+    return _with_suggestions(REFUSAL_MESSAGE)
+
+
+def out_of_scope_answer() -> str:
+    """매매 기록과 관계없는 질문 거절 문구"""
+    return _with_suggestions(OUT_OF_SCOPE_MESSAGE)

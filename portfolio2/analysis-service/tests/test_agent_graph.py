@@ -9,6 +9,7 @@ from datetime import date
 import pytest
 
 from app.agent.graph import MAX_LLM_CALLS, SAFE_ANSWER, TradeJournalAgent
+from app.agent.guard import out_of_scope_answer
 from app.agent.views import summary_view
 from app.core.llm import LlmUnavailableError
 from app.schemas.agent import AgentAnswer, ToolCall, ToolPlan, UsedTool
@@ -148,3 +149,42 @@ def test_응답의_도구_기간_끝을_안_정하면_오늘_기간_없는_도�
         {"tool": "get_summary", "from_date": None, "to_date": "2026-12-05"},
         {"tool": "get_positions", "from_date": None, "to_date": None},
     ]
+
+
+# ---------- 거절 이유 구분: 투자 권유(guard) / 범위 밖(plan_tools) ----------
+
+OUT_OF_SCOPE_PLAN = ToolPlan(out_of_scope=True, calls=[])
+
+
+def test_투자_권유_거절은_이유가_INVESTMENT_ADVICE():
+    agent, _, _ = _agent()
+    res = agent.ask("지금 비트코인 사도 될까?", "owner", today=TODAY)
+    assert res.refused and res.refuse_reason == "INVESTMENT_ADVICE"
+
+
+@pytest.mark.parametrize("question", [
+    "오늘 서울 날씨 어때?",
+    "삼성전자 주가 알려 줘",
+    "대한민국의 수도는 어디야?",
+])
+def test_범위_밖_질문은_도구를_부르지_않고_정해진_문구로_거절(question):
+    agent, llm, tool = _agent(plan=OUT_OF_SCOPE_PLAN)
+    res = agent.ask(question, "owner", today=TODAY)
+
+    assert res.refused and res.refuse_reason == "OUT_OF_SCOPE"
+    assert res.answer == out_of_scope_answer()
+    assert res.used_tools == [] and tool.calls == []
+    assert len(llm.calls) == 1              # plan_tools 한 번만, 답 쓰기 LLM은 부르지 않음
+
+
+def test_범위_밖이라고_하면서_도구를_골라도_도구를_부르지_않는다():
+    plan = ToolPlan(out_of_scope=True, calls=[ToolCall(tool="get_summary")])
+    agent, _, tool = _agent(plan=plan)
+    res = agent.ask("오늘 서울 날씨 어때?", "owner", today=TODAY)
+    assert res.refuse_reason == "OUT_OF_SCOPE" and tool.calls == []
+
+
+def test_매매_기록_질문은_거절하지_않는다():
+    agent, _, _ = _agent()
+    res = agent.ask("최근 3개월 손익은?", "owner", today=TODAY)
+    assert not res.refused and res.refuse_reason is None

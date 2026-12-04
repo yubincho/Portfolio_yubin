@@ -11,6 +11,8 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 ToolName = Literal["get_summary", "get_by_market", "get_positions", "get_dashboard"]
+# 거절 이유: 투자 권유·예측(guard, 규칙) / 매매 기록과 관계없는 질문(plan_tools, LLM 판단)
+RefuseReason = Literal["INVESTMENT_ADVICE", "OUT_OF_SCOPE"]
 
 
 class AskRequest(BaseModel):
@@ -30,7 +32,8 @@ class AskResponse(BaseModel):
     answer: str
     used_tools: list[UsedTool]
     verified: bool              # 숫자 검증 통과 여부 (검증을 끈 실행에서는 false)
-    refused: bool = False       # 투자 권유·예측 질문이라 거절했는지
+    refused: bool = False       # 거절했는지 (이유는 refuse_reason)
+    refuse_reason: RefuseReason | None = None
     model: str | None = None    # 마지막으로 답을 쓴 LLM (거절이면 없음)
     verify_problems: list[str] = []   # 마지막 검증에서 찾은 문제 (화면에서 "숫자 확인 필요" 안내용)
 
@@ -44,6 +47,8 @@ class ToolCall(BaseModel):
 
 
 class ToolPlan(BaseModel):
+    out_of_scope: bool = Field(default=False, description=(
+        "내 암호화폐 매매 기록과 관계없는 질문(날씨, 주식·다른 자산 시세, 뉴스, 일반 상식 등)이면 true"))
     calls: list[ToolCall] = Field(description="부를 도구 목록 (0~3개). 매매 기록과 관계없는 질문이면 빈 목록")
 
 

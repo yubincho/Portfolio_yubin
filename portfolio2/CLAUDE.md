@@ -43,11 +43,11 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Java 테스트 (Spring 없이 실행되는 순수 단위 테스트):
   - `AverageCostCalculatorTest` (8개)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
-  - `AgentServiceTest` (5개), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
+  - `AgentServiceTest` (7개, 거절 이유·걸린 시간 포함), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
   - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 68개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 74개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -150,6 +150,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - 흐름: 질문 검사(키워드, LLM 없이) → 도구 선택·실행 → 답 쓰기 → 숫자 검증(코드) → 틀리면 한 번만 다시 쓰기
    - 질문 하나에 LLM 최대 4번, 도구 최대 3번. 기존 `GEMINI_MODELS` 자동 전환·타임아웃 재사용
    - ✅ 추가: 응답 `used_tools`에 도구별 조회 기간(from_date, to_date), Spring 서킷 브레이커, 실패한 Gemini 모델 5분 건너뛰기
+   - ✅ 추가: 범위 밖 질문 거절(plan_tools의 `out_of_scope`) + `refuseReason`(INVESTMENT_ADVICE / OUT_OF_SCOPE), Spring 응답에 `elapsedMs`(요청 받은 순간~응답)
 2. LangSmith 추적 + 평가
    - 질문 12개(요약 3, 코인별 3, 보유 현황 2, 기간 계산 2, 투자 권유 거절 2)
    - 코드 채점 5개(숫자 일치, 손실 부호, 투자 권유 없음, 올바른 도구, 거절 여부) + LLM 채점 1개(이해하기 쉬운지)
@@ -166,6 +167,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)
    Render(Spring, FastAPI 무료 웹 서비스) + Neon(PostgreSQL 무료) + GitHub Pages(대시보드). 빗썸 수집은 배포하지 않고 로컬에서만.
+   0) 설계 결정 9번(서버는 로컬에서만)을 '수집은 로컬, 조회·AI 서버는 Render'로 바꾸기
    1) DB (Neon)
       - 필요한 테이블만 로컬 DB → Neon으로 옮기는 스크립트 (수집이 끝난 뒤 사용자가 실행). 기존 데이터는 지우고 다시 넣기
       - Neon에도 SELECT만 되는 analyst 계정, 배포된 서버는 이 계정으로만 접속. 연결은 SSL(sslmode=require)

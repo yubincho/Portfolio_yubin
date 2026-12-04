@@ -112,6 +112,12 @@
   outline: none;
 }
 
+/* 예시 질문 버튼이 대화 영역을 가리지 않게 높이를 제한하고, 넘치면 스크롤 */
+#chat-examples {
+  max-height: 96px;
+  overflow-y: auto;
+}
+
 #chat-input:disabled { opacity: 0.6; cursor: not-allowed; }
 #chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
 

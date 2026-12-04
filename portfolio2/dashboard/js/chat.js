@@ -8,7 +8,8 @@
  * - 요청에는 question만 보내요. user_id는 서버가 정해요.
  * - 서버 답은 textContent로만 넣어요 (innerHTML 금지 → 답에 HTML이 섞여 와도 실행되지 않음).
  *
- * 화면에 보여 주는 값은 에이전트 응답에 있는 값(usedTools, verified, refused, verifyProblems)만 써요.
+ * 화면에 보여 주는 값은 에이전트 응답에 있는 값(usedTools, verified, refused, refuseReason,
+ * verifyProblems, elapsedMs)만 써요.
  */
 (function () {
   "use strict";
@@ -35,6 +36,12 @@
     get_by_market: "코인별 통계",
     get_positions: "보유 현황",
     get_dashboard: "전체 통계",
+  };
+
+  // 거절 이유 → 화면 문구
+  const REFUSE_LABELS = {
+    INVESTMENT_ADVICE: "투자 판단 질문이라 답하지 않았어요",
+    OUT_OF_SCOPE: "매매 기록과 관계없는 질문이라 답하지 않았어요",
   };
 
   const el = {
@@ -249,7 +256,7 @@
 
     let verifyText;
     if (response.refused) {
-      verifyText = "투자 판단 질문이라 답하지 않았어요";
+      verifyText = REFUSE_LABELS[response.refuseReason] || "답하지 않는 질문이에요";
     } else if (response.verified) {
       verifyText = "숫자 검증 통과";
     } else {
@@ -257,6 +264,11 @@
       verifyText = "숫자 확인 필요" + (problems.length ? ` (${problems.join(", ")})` : "");
     }
     box.appendChild(metaItem("검증", verifyText, response.verified || response.refused ? "ok" : "warn"));
+
+    // 서버(Spring)가 잰 시간. 응답에 없으면 보여 주지 않아요
+    if (typeof response.elapsedMs === "number") {
+      box.appendChild(metaItem("시간", `${(response.elapsedMs / 1000).toFixed(1)}초`));
+    }
     return box;
   }
 

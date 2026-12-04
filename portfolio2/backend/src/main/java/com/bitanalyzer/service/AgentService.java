@@ -14,6 +14,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 매매 일지 Q&A 에이전트
@@ -35,12 +36,19 @@ public class AgentService {
     private final AnalysisClient analysisClient;
     private final CurrentUserProvider currentUserProvider;
 
+    /** 질문 하나. 성공·실패 모두 걸린 시간(elapsedMs)을 넣어서 돌려준다 */
     public AgentDto.Result ask(String question) {
+        long startedAt = System.nanoTime();
+        Answer answer = answer(question);
+        return answer.toResult(elapsedMillis(startedAt));
+    }
+
+    private Answer answer(String question) {
         String userId = currentUserProvider.currentUserId();
         try {
             AgentDto.AnalysisAskResponse r = analysisClient.ask(question.strip(), userId);
-            return new AgentDto.Result(AgentDto.Status.OK, r.answer(), toUsedTools(r.usedTools()),
-                    r.verified(), r.refused(), r.model(), nullToEmpty(r.verifyProblems()), null);
+            return new Answer(AgentDto.Status.OK, r.answer(), toUsedTools(r.usedTools()),
+                    r.verified(), r.refused(), r.refuseReason(), r.model(), nullToEmpty(r.verifyProblems()), null);
         } catch (CallNotPermittedException e) {
             // 서킷 OPEN: 최근 실패가 많아서 FastAPI를 부르지 않았다 (기다리지 않고 바로 대체 응답)
             log.warn("서킷 OPEN → analysis-service 호출 생략 (에이전트)");
@@ -62,8 +70,22 @@ public class AgentService {
         }
     }
 
-    private AgentDto.Result unavailable(String message) {
-        return new AgentDto.Result(AgentDto.Status.UNAVAILABLE, null, List.of(), false, false, null, List.of(), message);
+    private Answer unavailable(String message) {
+        return new Answer(AgentDto.Status.UNAVAILABLE, null, List.of(), false, false, null, null, List.of(), message);
+    }
+
+    private static long elapsedMillis(long startedAtNanos) {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAtNanos);
+    }
+
+    /** 걸린 시간을 재기 전의 답 (시간은 마지막에 한 번만 붙인다) */
+    private record Answer(AgentDto.Status status, String answer, List<AgentDto.UsedTool> usedTools,
+                          boolean verified, boolean refused, AgentDto.RefuseReason refuseReason, String model,
+                          List<String> verifyProblems, String message) {
+        AgentDto.Result toResult(long elapsedMs) {
+            return new AgentDto.Result(status, answer, usedTools, verified, refused, refuseReason, model,
+                    verifyProblems, message, elapsedMs);
+        }
     }
 
     private static List<AgentDto.UsedTool> toUsedTools(List<AgentDto.AnalysisUsedTool> tools) {

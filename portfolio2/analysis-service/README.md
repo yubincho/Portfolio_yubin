@@ -25,8 +25,9 @@ uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프
 채팅창은 Spring `POST /api/agent/ask`를 부르고, Spring이 user_id를 정해서 이 서버로 넘겨요.
 
 ```
-START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (거절 + 대신 물어볼 질문) → END
-          └→ plan_tools (LLM) → run_tools (코드) → write_answer (LLM) → verify (코드)
+START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (INVESTMENT_ADVICE) → END
+          └→ plan_tools (LLM) ─(범위 밖: 날씨, 주식, 일반 상식)→ refuse_out_of_scope (OUT_OF_SCOPE) → END
+                └→ run_tools (코드) → write_answer (LLM) → verify (코드)
                                                                       ├─ 통과 → END
                                                                       ├─ 실패(처음) → rewrite (LLM) → verify
                                                                       └─ 또 실패 → fallback → END
@@ -36,6 +37,7 @@ START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (�
 |---|---|---|
 | `guard` | ✕ | 문형 정규식으로 투자 권유·가격 예측·종목 추천 질문을 걸러요. "언제 팔았어?"(통과) / "지금 팔까?"(거절) |
 | `plan_tools` | ○ | 오늘 날짜(한국 시간, 요일)를 받아 도구와 기간을 고름. 모양은 `ToolPlan`으로 고정. 미래 날짜·중복은 코드가 정리 |
+| `refuse_out_of_scope` | ✕ | plan_tools가 `out_of_scope=true`(매매 기록과 관계없는 질문)라고 하면 도구 없이 정해진 문구로 거절 |
 | `run_tools` | ✕ | Spring 호출 (도구당 10초). user_id와 내부 토큰은 코드가 넣음. 결과는 `views.py`가 부호·단위·이긴/진 횟수가 붙은 한국어로 바꿈 |
 | `write_answer` | ○ | 도구 결과 글자만 근거로 답 |
 | `verify` | ✕ | 숫자가 도구 결과에 있는지, 손실 숫자에 `-`가 있는지, "사세요" 같은 권유 표현이 없는지 |
