@@ -40,7 +40,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Java 테스트 (Spring 없이 실행되는 순수 단위 테스트):
   - `AverageCostCalculatorTest` (8개)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini 없이 실행)
+  - `AgentServiceTest` (5개), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 57개)
+- 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
 
@@ -76,6 +78,11 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
     - 연결 3초, 읽기 100초 (Gemini 모델 3개 × 30초 + 여유). `application.yml`의 `analysis.*`로 바꿀 수 있어요.
     - FastAPI 실패(503, 그 밖의 오류, 연결 실패, 시간 초과) 때는 에러 대신 `status=UNAVAILABLE` + 안내 문구를 돌려줘요.
     - `build.gradle`의 openfeign 의존성은 안 쓰지만 지금은 그대로 둬요.
+12. 에이전트 도구는 DB가 아니라 Spring 통계 API를 불러요 (2026-12-05). 그래서 호출이 Spring → FastAPI → Spring으로 돌아와요.
+    - 이유: 통계 숫자를 계산하는 곳을 Spring 한 곳으로 두어 대시보드와 에이전트의 숫자가 항상 같게 하려고.
+    - 리뷰(`/review`)는 기존처럼 Python이 DB를 직접 읽어요 (5번 유지).
+    - user_id: Spring `CurrentUserProvider`가 정해서 FastAPI에 넘기고, 도구 호출 때 코드가 `X-User-Id`로 넣어요. Spring은 내부 토큰이 맞을 때만 이 헤더를 믿어요.
+    - 고객이 많아지면 요청 하나가 Spring 스레드를 오래 잡는 문제가 있어요 (analysis-service README "확장 시 고려 사항").
 
 ## 코드 규칙
 
@@ -123,8 +130,26 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 
 진행 중 / 다음 할 일 (순서대로):
 
-1. HTML 대시보드 (어두운 배경 + 주황 포인트, 로고는 BitAnalyzer. 빗썸 로고 사용 금지)
-2. GitHub Pages 배포 + GitHub Actions CI (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요)
-3. README 정리 (구조 그림, 설계 결정, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
+> 목표 변경(2026-12-05): 고객이 쓰는 AI 에이전트 서비스. 각 단계가 끝나면 커밋만 하고, push는 사용자 확인 뒤에.
 
-보류: 빗썸 웹소켓 v1 → v2 마이그레이션, `BithumbOrderCheckRunner`(주석 처리된 확인용, 삭제 가능), portfolio1 README 정리, 구글 클라우드 요금(Cloud Composer) 확인, 안 쓰는 openfeign 의존성 정리.
+토 (12-05)
+1. ✅ 매매 일지 Q&A 에이전트 (LangGraph, analysis-service) — 완료. 남은 시간 전달(90초 중 남은 시간이 5초 미만이면 다음 모델로 안 넘어감), 내부 토큰, 이긴·진 횟수 포함
+   - FastAPI `POST /agent/ask` {question} → {answer, used_tools, verified, model}
+   - Spring `POST /api/agent/ask` → FastAPI 호출 (타임아웃 + 실패 시 대체 응답, 리뷰 API와 같은 방식)
+   - 도구 4개(Spring API): summary, by-market, positions, dashboard. user_id는 코드가 넣고 LLM은 못 바꿈 (지금은 고정값, 나중에 로그인 정보)
+   - 흐름: 질문 검사(키워드, LLM 없이) → 도구 선택·실행 → 답 쓰기 → 숫자 검증(코드) → 틀리면 한 번만 다시 쓰기
+   - 질문 하나에 LLM 최대 4번, 도구 최대 3번. 기존 `GEMINI_MODELS` 자동 전환·타임아웃 재사용
+2. LangSmith 추적 + 평가
+   - 질문 12개(요약 3, 코인별 3, 보유 현황 2, 기간 계산 2, 투자 권유 거절 2)
+   - 코드 채점 5개(숫자 일치, 손실 부호, 투자 권유 없음, 올바른 도구, 거절 여부) + LLM 채점 1개(이해하기 쉬운지)
+   - 숫자 검증 노드 끈 버전 vs 켠 버전 비교 → README 표. 질문 사이에 쉬어 가며 실행
+3. 주간 리포트 `POST /agent/weekly-report`
+   - 지난 7일(매도가 없으면 최근 30일) 매매 습관 분석: 연패 후 과매매, 짧은 보유 후 손절, 특정 시간대 손실 등. 숫자 근거 필수, 투자 권유 금지
+   - 지금은 API만. 자동 실행(예약)은 README에 설계만
+4. SECURITY_GUIDE.md 추가: LangSmith에 질문·답·도구 결과(투자 숫자)가 기록됨, user_id는 코드가 넣고 LLM은 못 바꿈, 고객별 하루 질문 수 제한 필요
+
+일 (12-06)
+5. HTML 대시보드 + 채팅창 (어두운 배경 + 주황 포인트, 로고는 BitAnalyzer. 빗썸 로고 사용 금지). 채팅창은 Spring `POST /api/agent/ask` 호출
+6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
+
+보류: GitHub Pages 배포 + GitHub Actions CI (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요), 빗썸 웹소켓 v1 → v2 마이그레이션, `BithumbOrderCheckRunner`(주석 처리된 확인용, 삭제 가능), portfolio1 README 정리, 구글 클라우드 요금(Cloud Composer) 확인, 안 쓰는 openfeign 의존성 정리, 리뷰 프롬프트 v3(표본 충분한 항목 우선).

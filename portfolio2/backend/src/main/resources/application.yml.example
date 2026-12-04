@@ -38,7 +38,14 @@ spring:
 analysis:
   base-url: http://localhost:8000
   connect-timeout: 3s
-  read-timeout: 100s   # Gemini 모델 3개 x 30초 + 여유
+  read-timeout: 100s   # Gemini 모델 3개 x 30초 + 여유 (에이전트는 질문당 전체 90초)
+
+# 매매 일지 Q&A 에이전트
+agent:
+  default-user-id: owner   # 지금은 고객이 한 명. 나중에 로그인 정보로 바꿔요
+  # FastAPI → Spring 내부 호출 비밀 토큰. analysis-service/.env의 INTERNAL_API_TOKEN과 같은 값.
+  # 이 값이 맞을 때만 X-User-Id 헤더를 믿어요. 비워 두면 헤더를 항상 무시해요. (값은 커밋 금지)
+  internal-token:
 
 server:
   port: 8080

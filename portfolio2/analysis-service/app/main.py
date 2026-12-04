@@ -11,12 +11,13 @@ import logging
 
 from fastapi import FastAPI
 
-from app.routers import review
+from app.routers import agent, review
 
 logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="BitAnalyzer analysis-service", version="0.1.0")
 app.include_router(review.router)
+app.include_router(agent.router)
 
 
 @app.get("/health")

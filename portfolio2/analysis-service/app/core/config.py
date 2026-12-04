@@ -35,3 +35,12 @@ GEMINI_MODELS = [
 
 # 리뷰 프롬프트 버전 (app/prompts/<버전>.md). v1과 비교하고 싶으면 .env에서 review_v1로 바꿔요.
 REVIEW_PROMPT_VERSION = os.getenv("REVIEW_PROMPT_VERSION", "review_v2").strip()
+
+# ----- 에이전트 -----
+# 도구가 부를 Spring 주소
+SPRING_BASE_URL = os.getenv("SPRING_BASE_URL", "http://localhost:8081").rstrip("/")
+# FastAPI → Spring 내부 호출 비밀 토큰. Spring의 agent.internal-token과 같은 값이어야
+# Spring이 X-User-Id 헤더를 믿어 줘요. 비어 있으면 Spring은 헤더를 무시하고 기본 사용자를 써요.
+INTERNAL_API_TOKEN = os.getenv("INTERNAL_API_TOKEN", "").strip()
+# Spring이 user_id를 안 보냈을 때 쓰는 기본값 (지금은 고객이 한 명)
+AGENT_DEFAULT_USER_ID = os.getenv("AGENT_DEFAULT_USER_ID", "owner").strip()

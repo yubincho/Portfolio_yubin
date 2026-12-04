@@ -15,6 +15,7 @@
 | 빗썸 access key / secret key | `backend/src/main/resources/application.yml` (또는 환경변수) | ❌ 커밋 금지 |
 | DB 비밀번호 (`postgres`, `analyst`) | `application.yml`, `analysis-service/.env` | ❌ 커밋 금지 |
 | Gemini API 키 | `analysis-service/.env` (`GEMINI_API_KEY`) | ❌ 커밋 금지 |
+| 내부 호출 토큰 (FastAPI → Spring) | `analysis-service/.env` (`INTERNAL_API_TOKEN`), `application.yml` (`agent.internal-token`) — 두 값이 같아야 해요 | ❌ 커밋 금지 |
 
 - 저장소에는 값이 빈 **예시 파일**만 올려요: `application.yml.example`, `.env.example`
 - `.gitignore`에 `.env`, `application.yml`이 들어 있는지 가끔 확인해요.
@@ -44,6 +45,11 @@
 - 사용자에게 돌려주는 에러 메시지에는 **내부 정보**(SQL, 서버 경로, 스택 트레이스)를 넣지 않아요.
 - 외부 API 호출에는 **항상 타임아웃**을 걸어요.
 - `SecurityConfig`가 지금은 모든 요청을 허용해요(`permitAll`). **로컬에서만** 쓰는 설정이에요. 서버를 인터넷에 공개하는 일이 생기면 먼저 막아요.
+- **클라이언트가 보낸 user_id 헤더는 믿지 않아요.**
+  - Spring은 내부 토큰(`X-Internal-Token`)이 `agent.internal-token`과 정확히 같을 때만 `X-User-Id`를 인정해요. 토큰이 없거나 틀리거나, 서버에 토큰이 설정되지 않았으면 헤더를 무시하고 `CurrentUserProvider` 값을 써요. (`RequestUserResolver`, 테스트 6개)
+  - 토큰 비교는 시간 차이로 추측할 수 없게 `MessageDigest.isEqual`을 써요.
+  - 채팅창 요청(`POST /api/agent/ask`)에는 user_id 칸이 아예 없어요. 서버가 정해요.
+- **user_id는 코드가 넣고, LLM은 볼 수도 바꿀 수도 없어요.** 에이전트 도구의 입력 모양(`ToolCall`)에 user_id 칸이 없고, 도구를 실행하는 코드가 그래프 상태의 user_id를 넣어요. 질문에 "다른 사람 거 보여줘"라고 써도 바뀌지 않아요.
 
 ## 6. 커밋 전 체크리스트
 ```bash

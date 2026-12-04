@@ -1,6 +1,6 @@
 # analysis-service
 
-BitAnalyzer의 LLM 매매 리뷰 서버 (FastAPI + Gemini).
+BitAnalyzer의 LLM 서버 (FastAPI + Gemini + LangGraph). 기간 리뷰와 매매 일지 Q&A 에이전트를 맡아요.
 Spring이 기간만 보내면, 이 서버가 DB(읽기 전용 계정)에서 매매 기록을 읽어 pandas로 요약하고 Gemini에게 리뷰를 받아요.
 
 ```
@@ -13,11 +13,65 @@ POST /review {"from_date": "2026-01-01", "to_date": "2026-06-30"}
 
 ```powershell
 uv run uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-uv run pytest                                       # 단위 테스트 (DB·Gemini 없이)
+uv run pytest                                       # 단위 테스트 57개 (DB·Gemini·Spring 없이)
 uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프트 v1/v2로 비교
 ```
 
-`.env` (커밋 금지): DB 접속 정보, `GEMINI_API_KEY`, `GEMINI_MODELS`, `REVIEW_PROMPT_VERSION`(기본 `review_v2`)
+`.env` (커밋 금지): `.env.example`을 복사해서 채워요. DB 접속 정보, `GEMINI_API_KEY`, `GEMINI_MODELS`, `REVIEW_PROMPT_VERSION`(기본 `review_v2`), `SPRING_BASE_URL`, `INTERNAL_API_TOKEN`
+
+## 매매 일지 Q&A 에이전트 (`POST /agent/ask`)
+
+고객이 "최근 3개월 코인별 손익은?"처럼 물으면, Spring 통계 API를 도구로 불러 숫자 근거가 있는 답을 줘요.
+채팅창은 Spring `POST /api/agent/ask`를 부르고, Spring이 user_id를 정해서 이 서버로 넘겨요.
+
+```
+START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (거절 + 대신 물어볼 질문) → END
+          └→ plan_tools (LLM) → run_tools (코드) → write_answer (LLM) → verify (코드)
+                                                                      ├─ 통과 → END
+                                                                      ├─ 실패(처음) → rewrite (LLM) → verify
+                                                                      └─ 또 실패 → fallback → END
+```
+
+| 노드 | LLM | 하는 일 |
+|---|---|---|
+| `guard` | ✕ | 문형 정규식으로 투자 권유·가격 예측·종목 추천 질문을 걸러요. "언제 팔았어?"(통과) / "지금 팔까?"(거절) |
+| `plan_tools` | ○ | 오늘 날짜(한국 시간, 요일)를 받아 도구와 기간을 고름. 모양은 `ToolPlan`으로 고정. 미래 날짜·중복은 코드가 정리 |
+| `run_tools` | ✕ | Spring 호출 (도구당 10초). user_id와 내부 토큰은 코드가 넣음. 결과는 `views.py`가 부호·단위·이긴/진 횟수가 붙은 한국어로 바꿈 |
+| `write_answer` | ○ | 도구 결과 글자만 근거로 답 |
+| `verify` | ✕ | 숫자가 도구 결과에 있는지, 손실 숫자에 `-`가 있는지, "사세요" 같은 권유 표현이 없는지 |
+| `rewrite` | ○ | 검증 실패 이유를 알려 주고 한 번만 다시 씀 |
+| `fallback` | ✕ | 또 실패하면: 권유 표현이 있으면 안전 문구로 바꾸고, 숫자 문제면 답은 두고 `verified=false` |
+
+도구 4개 (LLM이 고르는 값에 user_id 칸은 없음):
+
+| 도구 | Spring API |
+|---|---|
+| `get_summary(from, to)` | `/api/stats/summary` |
+| `get_by_market(from, to)` | `/api/stats/by-market` |
+| `get_positions()` | `/api/positions` |
+| `get_dashboard(from, to)` | `/api/dashboard` |
+
+한도 (Gemini 무료 사용량 아끼기):
+- 질문 하나에 LLM 최대 4번(보통 2번), 도구 최대 3번
+- 전체 90초. LLM을 부를 때 남은 시간을 넘기고, 남은 시간이 5초보다 적으면 다음 모델로 넘어가지 않고 멈춰요 (`app/core/llm.py`)
+- 다시 쓰기는 남은 시간이 10초 이상일 때만
+- 끝내 LLM을 못 쓰면 503 → Spring이 `status=UNAVAILABLE`과 안내 문구를 돌려줘요
+
+user_id와 내부 토큰:
+- Spring `CurrentUserProvider`가 user_id를 정해요 (지금은 고정값 `owner`, 나중에 로그인 정보).
+- 도구가 Spring을 부를 때 `X-User-Id`와 `X-Internal-Token`(`.env`의 `INTERNAL_API_TOKEN`)을 같이 보내요.
+- Spring은 토큰이 `agent.internal-token`과 같을 때만 `X-User-Id`를 믿고, 아니면 무시해요.
+
+### 확장 시 고려 사항
+
+- **스레드를 오래 잡는 구조**: 질문 하나가 `Spring(/api/agent/ask) → FastAPI → Spring(/api/stats/...)`로 돌아와요.
+  Spring은 FastAPI 답을 기다리는 동안(최대 100초) 요청 스레드 하나를 계속 잡고 있고, 도구 호출마다 스레드를 하나 더 써요.
+  고객이 적을 땐 괜찮지만, 동시에 질문이 많아지면 Tomcat 스레드(기본 200개)가 LLM 대기로 묶여서 대시보드 같은 다른 요청까지 느려질 수 있어요.
+  - 대안 1: 채팅 요청은 바로 "접수"만 하고, 답은 작업 큐 + 폴링/SSE로 돌려주기 (비동기)
+  - 대안 2: Spring에서 가상 스레드(Java 21) 또는 WebClient(논블로킹) 사용
+  - 대안 3: 에이전트 도구가 읽기 전용 DB나 캐시를 직접 읽게 바꾸기 (대신 숫자 계산 위치가 두 곳이 됨)
+- **고객별 데이터 분리**: 지금 통계 API는 고객이 한 명이라 user_id로 데이터를 거르지 않아요. 고객이 늘면 통계 쿼리 조건에 `CurrentUserProvider` 값을 넣어야 해요.
+- **고객별 하루 질문 수 제한**: Gemini 비용과 남용을 막으려면 필요해요. (일요일 README 설계에 포함 예정)
 
 ## 프롬프트 v1 → v2 개선
 
