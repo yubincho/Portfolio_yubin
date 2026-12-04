@@ -42,6 +42,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
   - `AgentServiceTest` (5개), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
   - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
+  - `GlobalExceptionHandlerTest` (13개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
 - Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 63개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
@@ -96,6 +97,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - PostgreSQL native query 별칭은 큰따옴표: `AS "sellCount"` (안 그러면 소문자로 바뀌어 projection이 null).
 - 주석은 한국어로, 초보가 읽어도 이해되게.
 - 외부 API 호출에는 항상 타임아웃.
+- 에러 응답은 `GlobalExceptionHandler`가 정해요: 요청 문제 400, 없는 주소 404, 메서드 405, `ResponseStatusException`은 그 코드 그대로, 예상 못 한 에러만 500 (응답에 내부 정보 금지, 로그에만).
 
 ## 환경 주의사항 (Windows)
 
