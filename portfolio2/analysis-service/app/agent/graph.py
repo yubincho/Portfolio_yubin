@@ -28,10 +28,10 @@ from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
 from app.agent.guard import refusal_answer, should_refuse
-from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, run_tool
+from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, run_tool, takes_period
 from app.agent.verify import verify_answer
 from app.core.llm import LlmUnavailableError, generate_structured, remaining_seconds
-from app.schemas.agent import AgentAnswer, AskResponse, ToolPlan
+from app.schemas.agent import AgentAnswer, AskResponse, ToolPlan, UsedTool
 
 log = logging.getLogger(__name__)
 
@@ -86,6 +86,14 @@ def _parse_date(text: str) -> date | None:
         return None
 
 
+def _used_tool(result: dict, today: date) -> UsedTool:
+    """응답에 넣을 도구 이름과 기간. 끝 날짜를 안 정했으면 Spring처럼 오늘까지예요"""
+    if not takes_period(result["tool"]):
+        return UsedTool(tool=result["tool"])
+    return UsedTool(tool=result["tool"], from_date=_parse_date(result["from"]),
+                    to_date=_parse_date(result["to"]) or today)
+
+
 class TradeJournalAgent:
     def __init__(self, llm: LlmFn = generate_structured, tool: ToolFn = run_tool):
         self._llm = llm
@@ -111,7 +119,7 @@ class TradeJournalAgent:
             raise LlmUnavailableError(state["unavailable"])
         return AskResponse(
             answer=state["answer"],
-            used_tools=[r["tool"] for r in state.get("tool_results", [])],
+            used_tools=[_used_tool(r, state["today"]) for r in state.get("tool_results", [])],
             verified=state.get("verified", False),
             refused=state.get("refused", False),
             model=state.get("model"),

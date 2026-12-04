@@ -4,6 +4,7 @@ package com.bitanalyzer.service;
 import com.bitanalyzer.config.analysis.AnalysisClient;
 import com.bitanalyzer.config.security.CurrentUserProvider;
 import com.bitanalyzer.dto.AgentDto;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,7 @@ public class AgentService {
     static final String MSG_LLM_BUSY = "지금은 답을 만들 수 없어요. 잠시 후 다시 시도해 주세요.";
     static final String MSG_SERVICE_DOWN = "분석 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.";
     static final String MSG_UNKNOWN_ERROR = "답을 만드는 중 문제가 생겼어요.";
+    static final String MSG_CIRCUIT_OPEN = "분석 서버가 잠시 쉬는 중이에요. 잠시 후 다시 시도해 주세요.";
 
     private final AnalysisClient analysisClient;
     private final CurrentUserProvider currentUserProvider;
@@ -37,8 +39,12 @@ public class AgentService {
         String userId = currentUserProvider.currentUserId();
         try {
             AgentDto.AnalysisAskResponse r = analysisClient.ask(question.strip(), userId);
-            return new AgentDto.Result(AgentDto.Status.OK, r.answer(), nullToEmpty(r.usedTools()),
+            return new AgentDto.Result(AgentDto.Status.OK, r.answer(), toUsedTools(r.usedTools()),
                     r.verified(), r.refused(), r.model(), nullToEmpty(r.verifyProblems()), null);
+        } catch (CallNotPermittedException e) {
+            // 서킷 OPEN: 최근 실패가 많아서 FastAPI를 부르지 않았다 (기다리지 않고 바로 대체 응답)
+            log.warn("서킷 OPEN → analysis-service 호출 생략 (에이전트)");
+            return unavailable(MSG_CIRCUIT_OPEN);
         } catch (RestClientResponseException e) {
             // 503은 Python이 "LLM을 지금 못 쓴다"고 알려준 정상적인 실패. 그 밖의 응답 코드는 연동 버그 가능성이 커서 error로 남긴다.
             if (e.getStatusCode().value() == HttpStatus.SERVICE_UNAVAILABLE.value()) {
@@ -58,6 +64,10 @@ public class AgentService {
 
     private AgentDto.Result unavailable(String message) {
         return new AgentDto.Result(AgentDto.Status.UNAVAILABLE, null, List.of(), false, false, null, List.of(), message);
+    }
+
+    private static List<AgentDto.UsedTool> toUsedTools(List<AgentDto.AnalysisUsedTool> tools) {
+        return tools == null ? List.of() : tools.stream().map(AgentDto.AnalysisUsedTool::toUsedTool).toList();
     }
 
     private static List<String> nullToEmpty(List<String> list) {

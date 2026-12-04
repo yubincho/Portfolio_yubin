@@ -5,6 +5,7 @@ ToolCall/ToolPlan/AgentAnswer는 LLM에게 "이 모양으로만 답해"라고 �
 ToolCall에는 user_id 칸이 없어요. user_id는 코드가 넣어요. (app/agent/tools.py)
 """
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -18,9 +19,16 @@ class AskRequest(BaseModel):
     user_id: str | None = Field(default=None, description="비어 있으면 AGENT_DEFAULT_USER_ID")
 
 
+class UsedTool(BaseModel):
+    """실제로 부른 도구와 조회 기간. 고객이 "어느 기간 숫자인지" 확인할 수 있게 응답에 같이 넣어요"""
+    tool: ToolName
+    from_date: date | None = Field(default=None, description="비어 있으면 처음 거래부터 (기간이 없는 도구도 비어 있음)")
+    to_date: date | None = Field(default=None, description="기간이 있는 도구는 비어 있지 않아요 (안 정하면 오늘)")
+
+
 class AskResponse(BaseModel):
     answer: str
-    used_tools: list[str]
+    used_tools: list[UsedTool]
     verified: bool              # 숫자 검증 통과 여부 (검증을 끈 실행에서는 false)
     refused: bool = False       # 투자 권유·예측 질문이라 거절했는지
     model: str | None = None    # 마지막으로 답을 쓴 LLM (거절이면 없음)

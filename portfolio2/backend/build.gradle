@@ -23,6 +23,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	// 서킷 브레이커: analysis-service(FastAPI)가 계속 실패하면 잠시 부르지 않고 바로 대체 응답
+	implementation 'io.github.resilience4j:resilience4j-spring-boot3:2.2.0'
 
 	// WebClient 사용을 위해
 	implementation 'org.springframework.boot:spring-boot-starter-webflux'

@@ -3,6 +3,7 @@ package com.bitanalyzer.service;
 
 import com.bitanalyzer.config.analysis.AnalysisClient;
 import com.bitanalyzer.dto.ReviewDto;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -33,6 +34,7 @@ public class ReviewService {
     static final String MSG_LLM_BUSY = "AI 리뷰를 지금 만들 수 없어요. 잠시 후 다시 시도해 주세요.";
     static final String MSG_SERVICE_DOWN = "분석 서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.";
     static final String MSG_UNKNOWN_ERROR = "AI 리뷰를 만드는 중 문제가 생겼어요.";
+    static final String MSG_CIRCUIT_OPEN = "분석 서버가 잠시 쉬는 중이에요. 잠시 후 다시 시도해 주세요.";
 
     private final AnalysisClient analysisClient;
 
@@ -46,6 +48,10 @@ public class ReviewService {
 
         try {
             return toResult(analysisClient.review(f, t));
+        } catch (CallNotPermittedException e) {
+            // 서킷 OPEN: 최근 실패가 많아서 FastAPI를 부르지 않았다 (기다리지 않고 바로 대체 응답)
+            log.warn("서킷 OPEN → analysis-service 호출 생략 (리뷰)");
+            return unavailable(f, t, MSG_CIRCUIT_OPEN);
         } catch (RestClientResponseException e) {
             // 503은 Python이 "LLM을 지금 못 쓴다"고 알려준 정상적인 실패. 그 밖의 응답 코드는 연동 버그 가능성이 커서 error로 남긴다.
             if (e.getStatusCode().value() == HttpStatus.SERVICE_UNAVAILABLE.value()) {

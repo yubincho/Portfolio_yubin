@@ -45,6 +45,9 @@
 - 사용자에게 돌려주는 에러 메시지에는 **내부 정보**(SQL, 서버 경로, 스택 트레이스)를 넣지 않아요.
 - 외부 API 호출에는 **항상 타임아웃**을 걸어요.
 - `SecurityConfig`가 지금은 모든 요청을 허용해요(`permitAll`). **로컬에서만** 쓰는 설정이에요. 서버를 인터넷에 공개하는 일이 생기면 먼저 막아요.
+- **Actuator는 필요한 것만 열고, 서버를 공개하면 접근을 막아요.**
+  - 지금 여는 것: `health`, `circuitbreakers` (`management.endpoints.web.exposure.include`). `env`, `beans`, `heapdump`처럼 설정값·메모리가 보이는 기능은 열지 않아요.
+  - `health`의 `show-details: always`는 로컬 전용이에요. 서버를 인터넷에 공개하면 Actuator 주소를 인증 뒤로 옮기거나 막아요.
 - **클라이언트가 보낸 user_id 헤더는 믿지 않아요.**
   - Spring은 내부 토큰(`X-Internal-Token`)이 `agent.internal-token`과 정확히 같을 때만 `X-User-Id`를 인정해요. 토큰이 없거나 틀리거나, 서버에 토큰이 설정되지 않았으면 헤더를 무시하고 `CurrentUserProvider` 값을 써요. (`RequestUserResolver`, 테스트 6개)
   - 토큰 비교는 시간 차이로 추측할 수 없게 `MessageDigest.isEqual`을 써요.

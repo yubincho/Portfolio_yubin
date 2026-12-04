@@ -38,6 +38,11 @@ TOOL_DESCRIPTIONS = """\
 기간을 비우면 전체 기간이에요."""
 
 
+def takes_period(name: str) -> bool:
+    """기간(from, to)을 받는 도구인지. 보유 현황처럼 "지금" 상태만 보는 도구는 False"""
+    return name in _TOOLS and _TOOLS[name][1]
+
+
 class ToolError(Exception):
     """Spring 호출 실패"""
 

@@ -48,6 +48,13 @@ class _Always503:
             raise err
 
 
+@pytest.fixture(autouse=True)
+def _clear_cooldown():
+    llm._cooldown_until.clear()
+    yield
+    llm._cooldown_until.clear()
+
+
 def test_남은_시간이_부족하면_다음_모델로_넘어가지_않고_멈춘다(monkeypatch):
     monkeypatch.setattr(llm, "_client", _Always503)
     monkeypatch.setattr(llm, "GEMINI_MODELS", ["m1", "m2", "m3"])
@@ -66,3 +73,76 @@ def test_시간이_충분하면_모든_모델을_시도한다(monkeypatch):
     with pytest.raises(llm.LlmUnavailableError):
         llm.generate_structured("질문", dict, deadline=time.monotonic() + 60)
     assert _Always503.models.calls == 3
+
+
+class _FailFirstModel:
+    """m1은 503, 나머지는 성공하는 가짜 클라이언트"""
+
+    class models:
+        called: list[str] = []
+
+        @classmethod
+        def generate_content(cls, *, model, **kwargs):
+            cls.called.append(model)
+            if model == "m1":
+                err = Exception("busy")
+                err.code = 503
+                raise err
+
+            class Response:
+                parsed = {"ok": True}
+            return Response()
+
+
+def test_실패한_모델은_5분_동안_건너뛴다(monkeypatch):
+    monkeypatch.setattr(llm, "_client", _FailFirstModel)
+    monkeypatch.setattr(llm, "GEMINI_MODELS", ["m1", "m2"])
+    _FailFirstModel.models.called = []
+
+    assert llm.generate_structured("질문", dict)[1] == "m2"     # m1 실패 → m2
+    assert llm.generate_structured("질문", dict)[1] == "m2"     # m1은 건너뜀
+    assert _FailFirstModel.models.called == ["m1", "m2", "m2"]
+
+
+def test_5분이_지나면_실패했던_모델도_다시_시도한다(monkeypatch):
+    monkeypatch.setattr(llm, "_client", _FailFirstModel)
+    monkeypatch.setattr(llm, "GEMINI_MODELS", ["m1", "m2"])
+    _FailFirstModel.models.called = []
+    llm._cooldown_until["m1"] = time.monotonic() - 1    # 건너뛰기 시간이 이미 지남
+
+    llm.generate_structured("질문", dict)
+    assert _FailFirstModel.models.called[0] == "m1"
+
+
+def test_모든_모델이_건너뛰기_중이어도_한_번은_시도한다(monkeypatch):
+    monkeypatch.setattr(llm, "_client", _Always503)
+    monkeypatch.setattr(llm, "GEMINI_MODELS", ["m1", "m2"])
+    _Always503.models.calls = 0
+    for m in ["m1", "m2"]:
+        llm._cooldown_until[m] = time.monotonic() + 300
+
+    with pytest.raises(llm.LlmUnavailableError):
+        llm.generate_structured("질문", dict)
+    assert _Always503.models.calls == 2
+
+
+def test_구글_쪽_시간_초과_504도_다음_모델로_넘어간다(monkeypatch):
+    class _First504:
+        class models:
+            called: list[str] = []
+
+            @classmethod
+            def generate_content(cls, *, model, **kwargs):
+                cls.called.append(model)
+                if model == "m1":
+                    err = Exception("DEADLINE_EXCEEDED")
+                    err.code = 504
+                    raise err
+
+                class Response:
+                    parsed = {"ok": True}
+                return Response()
+
+    monkeypatch.setattr(llm, "_client", _First504)
+    monkeypatch.setattr(llm, "GEMINI_MODELS", ["m1", "m2"])
+    assert llm.generate_structured("질문", dict)[1] == "m2"

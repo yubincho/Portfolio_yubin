@@ -41,7 +41,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `AverageCostCalculatorTest` (8개)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
   - `AgentServiceTest` (5개), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 57개)
+  - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 63개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -69,7 +70,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 4. 외부에서 입금한 코인은 원가를 몰라서 손익 계산에서 제외(경고만 남김).
 5. 통계는 Spring + SQL, Python은 LLM 리뷰 전용. Python은 DB를 직접 읽어요(Spring은 기간만 보냄).
 6. ML은 이 프로젝트에서 하지 않아요 (데이터 100여 건으로 너무 적음, 가짜 데이터 금지). 다른 프로젝트에서 검토 예정.
-7. LLM: Gemini 무료. 모델 목록은 `.env`의 `GEMINI_MODELS`(쉼표 구분)에서 앞부터 시도, 404/429/500/503/시간 초과면 다음 모델로. 모델당 30초 제한.
+7. LLM: Gemini 무료. 모델 목록은 `.env`의 `GEMINI_MODELS`(쉼표 구분)에서 앞부터 시도, 404/429/500/503/504/시간 초과면 다음 모델로. 모델당 30초 제한.
 8. LLM 응답은 Pydantic(`TradeReview`)으로 모양 고정. 프롬프트는 `app/prompts/review_vN.md`로 버전 관리(`REVIEW_PROMPT_VERSION`).
 9. 배포: 서버는 로컬에서만 돌리고, 대시보드는 정적 HTML + data.json → GitHub Pages (빗썸 IP 제한·DB 배포 문제를 피하고, 개인 금액 정보도 조절 가능).
    - 대시보드에는 실제 금액을 공개해요(2026-12-04 결정). 주문 ID·키·계좌 정보는 넣지 않아요. 자세한 건 SECURITY_GUIDE.md 3번.
@@ -77,6 +78,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 11. Spring → FastAPI 호출은 Feign 대신 RestClient (기존 `BithumbRestClient`와 방식 통일, `@EnableFeignClients` 불필요).
     - 연결 3초, 읽기 100초 (Gemini 모델 3개 × 30초 + 여유). `application.yml`의 `analysis.*`로 바꿀 수 있어요.
     - FastAPI 실패(503, 그 밖의 오류, 연결 실패, 시간 초과) 때는 에러 대신 `status=UNAVAILABLE` + 안내 문구를 돌려줘요.
+    - 서킷 브레이커(Resilience4j, 2026-12-05): 리뷰·에이전트가 같은 서킷 `analysisService`를 써요. 기준은 `application.yml`의 `resilience4j.circuitbreaker.instances.analysisService`.
+      상태는 `/actuator/circuitbreakers`, `/actuator/health` (Actuator는 이 둘만 열어요). 시연 방법은 analysis-service README.
     - `build.gradle`의 openfeign 의존성은 안 쓰지만 지금은 그대로 둬요.
 12. 에이전트 도구는 DB가 아니라 Spring 통계 API를 불러요 (2026-12-05). 그래서 호출이 Spring → FastAPI → Spring으로 돌아와요.
     - 이유: 통계 숫자를 계산하는 곳을 Spring 한 곳으로 두어 대시보드와 에이전트의 숫자가 항상 같게 하려고.
@@ -139,6 +142,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - 도구 4개(Spring API): summary, by-market, positions, dashboard. user_id는 코드가 넣고 LLM은 못 바꿈 (지금은 고정값, 나중에 로그인 정보)
    - 흐름: 질문 검사(키워드, LLM 없이) → 도구 선택·실행 → 답 쓰기 → 숫자 검증(코드) → 틀리면 한 번만 다시 쓰기
    - 질문 하나에 LLM 최대 4번, 도구 최대 3번. 기존 `GEMINI_MODELS` 자동 전환·타임아웃 재사용
+   - ✅ 추가: 응답 `used_tools`에 도구별 조회 기간(from_date, to_date), Spring 서킷 브레이커, 실패한 Gemini 모델 5분 건너뛰기
 2. LangSmith 추적 + 평가
    - 질문 12개(요약 3, 코인별 3, 보유 현황 2, 기간 계산 2, 투자 권유 거절 2)
    - 코드 채점 5개(숫자 일치, 손실 부호, 투자 권유 없음, 올바른 도구, 거절 여부) + LLM 채점 1개(이해하기 쉬운지)

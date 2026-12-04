@@ -11,7 +11,7 @@ import pytest
 from app.agent.graph import MAX_LLM_CALLS, SAFE_ANSWER, TradeJournalAgent
 from app.agent.views import summary_view
 from app.core.llm import LlmUnavailableError
-from app.schemas.agent import AgentAnswer, ToolCall, ToolPlan
+from app.schemas.agent import AgentAnswer, ToolCall, ToolPlan, UsedTool
 
 TODAY = date(2026, 12, 5)
 FAKE_SUMMARY = {"from": "2026-09-05", "to": "2026-12-05", "sellCount": 11, "winCount": 2, "winRatePct": 18.18,
@@ -59,7 +59,8 @@ def test_투자_권유_질문은_LLM과_도구를_부르지_않고_거절():
 def test_정상_경로는_LLM_2번_도구_1번_검증_통과():
     agent, llm, tool = _agent()
     res = agent.ask("최근 3개월 손익은?", "owner", today=TODAY)
-    assert res.verified and res.answer == GOOD and res.used_tools == ["get_summary"]
+    assert res.verified and res.answer == GOOD
+    assert res.used_tools == [UsedTool(tool="get_summary", from_date=date(2026, 9, 5), to_date=date(2026, 12, 5))]
     assert len(llm.calls) == 2
     assert tool.calls == [("get_summary", date(2026, 9, 5), date(2026, 12, 5), "owner")]
 
@@ -136,3 +137,14 @@ def test_LLM_호출은_최대_4번():
     agent, llm, _ = _agent(plan=bad_plan, answers=[wrong, wrong])
     res = agent.ask("최근 3개월 손익은?", "owner", today=TODAY)
     assert len(llm.calls) == MAX_LLM_CALLS and not res.verified
+
+
+def test_응답의_도구_기간_끝을_안_정하면_오늘_기간_없는_도구는_비운다():
+    plan = ToolPlan(calls=[ToolCall(tool="get_summary", from_date="", to_date=""),
+                           ToolCall(tool="get_positions", from_date="2026-01-01", to_date="2026-02-01")])
+    agent, _, _ = _agent(plan=plan, answers=["11회 중 2회 이겼어요."])
+    res = agent.ask("전체 기간이랑 지금 보유 코인 알려줘", "owner", today=TODAY)
+    assert [u.model_dump(mode="json") for u in res.used_tools] == [
+        {"tool": "get_summary", "from_date": None, "to_date": "2026-12-05"},
+        {"tool": "get_positions", "from_date": None, "to_date": None},
+    ]

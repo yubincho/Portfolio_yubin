@@ -1,6 +1,8 @@
 package com.bitanalyzer.config.analysis;
 
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,6 +20,19 @@ import java.time.Duration;
  */
 @Configuration
 public class AnalysisClientConfig {
+
+    /** application.yml의 resilience4j.circuitbreaker.instances.<이 이름> 설정을 쓴다 */
+    public static final String CIRCUIT_BREAKER_NAME = "analysisService";
+
+    /**
+     * 리뷰와 에이전트가 같은 서킷 브레이커를 쓴다. 둘 다 같은 FastAPI 서버를 부르기 때문에,
+     * 한쪽에서 서버가 죽은 걸 알면 다른 쪽도 기다리지 않고 바로 대체 응답을 준다.
+     * 설정이 없으면 Resilience4j 기본값(최근 100번 중 50% 실패면 OPEN, 60초 뒤 HALF_OPEN)을 쓴다.
+     */
+    @Bean
+    public CircuitBreaker analysisCircuitBreaker(CircuitBreakerRegistry registry) {
+        return registry.circuitBreaker(CIRCUIT_BREAKER_NAME);
+    }
 
     @Bean
     public RestClient analysisRestClient(

@@ -3,6 +3,7 @@
 
 POST /agent/ask  {"question": "최근 3개월 코인별 손익은?", "user_id": "owner"}
   → {"answer", "used_tools", "verified", "refused", "model", "verify_problems"}
+     used_tools 예) [{"tool": "get_summary", "from_date": "2026-09-05", "to_date": "2026-12-05"}]
 
 user_id는 Spring이 채워서 보내요 (지금은 고정값, 나중에 로그인 정보).
 이 서버는 로컬(127.0.0.1)에서 Spring만 부르는 내부 서버예요.

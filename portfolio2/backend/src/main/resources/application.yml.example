@@ -47,8 +47,26 @@ agent:
   # 이 값이 맞을 때만 X-User-Id 헤더를 믿어요. 비워 두면 헤더를 항상 무시해요. (값은 커밋 금지)
   internal-token:
 
+# 서킷 브레이커 (Spring → analysis-service 호출: 리뷰, 에이전트)
+# 상태 보기: GET /actuator/circuitbreakers, GET /actuator/health
+resilience4j:
+  circuitbreaker:
+    instances:
+      analysisService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10                # 최근 10번 호출을 보고
+        minimum-number-of-calls: 5             # 최소 5번은 불러 본 뒤에 판단해요
+        failure-rate-threshold: 50             # 그중 50% 이상 실패면 OPEN (FastAPI를 부르지 않음)
+        wait-duration-in-open-state: 30s       # OPEN으로 30초 쉰 뒤
+        automatic-transition-from-open-to-half-open-enabled: true   # 요청이 없어도 30초 뒤 HALF_OPEN
+        permitted-number-of-calls-in-half-open-state: 2              # HALF_OPEN에서 2번 시험 → 성공이면 CLOSED
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException  # 4xx는 서버 고장이 아니라 요청 문제라 세지 않아요
+        register-health-indicator: true        # /actuator/health에 상태 표시
+        allow-health-indicator-to-fail: false  # 서킷이 OPEN이어도 Spring 자체 health는 DOWN으로 만들지 않아요
+
 server:
-  port: 8080
+  port: 8081   # 8080은 다른 애플리케이션이 사용 중
   compression:
     enabled: true
 
@@ -56,10 +74,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info, metrics, prometheus
+        include: health, circuitbreakers   # 필요한 것만 열어요 (서버를 공개하면 막아야 해요)
   endpoint:
     health:
       show-details: always
+  health:
+    circuitbreakers:
+      enabled: true   # /actuator/health에 서킷 상태 포함
   info:
     env:
       enabled: true

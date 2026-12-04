@@ -51,10 +51,23 @@ START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (�
 | `get_positions()` | `/api/positions` |
 | `get_dashboard(from, to)` | `/api/dashboard` |
 
+응답의 `used_tools`에는 부른 도구와 **조회 기간**이 들어가요. 화면에서 "어느 기간 숫자인지" 보여줄 수 있어요.
+
+```json
+"used_tools": [
+  {"tool": "get_summary", "from_date": "2026-09-05", "to_date": "2026-12-05"},
+  {"tool": "get_positions", "from_date": null, "to_date": null}
+]
+```
+- `from_date`가 `null`이면 처음 거래부터, `to_date`를 안 정했으면 오늘까지예요.
+- 보유 현황처럼 기간이 없는 도구는 둘 다 `null`이에요.
+
 한도 (Gemini 무료 사용량 아끼기):
 - 질문 하나에 LLM 최대 4번(보통 2번), 도구 최대 3번
 - 전체 90초. LLM을 부를 때 남은 시간을 넘기고, 남은 시간이 5초보다 적으면 다음 모델로 넘어가지 않고 멈춰요 (`app/core/llm.py`)
 - 다시 쓰기는 남은 시간이 10초 이상일 때만
+- 실패한 모델(404/429/500/503/504/시간 초과)은 **5분 동안 건너뛰어요**. 모든 모델이 건너뛰기 중이면 그래도 한 번씩 시도해요.
+  (건너뛰기 목록은 서버 메모리에만 있어서, 서버를 여러 대 띄우면 서버마다 따로예요)
 - 끝내 LLM을 못 쓰면 503 → Spring이 `status=UNAVAILABLE`과 안내 문구를 돌려줘요
 
 user_id와 내부 토큰:
@@ -72,6 +85,55 @@ user_id와 내부 토큰:
   - 대안 3: 에이전트 도구가 읽기 전용 DB나 캐시를 직접 읽게 바꾸기 (대신 숫자 계산 위치가 두 곳이 됨)
 - **고객별 데이터 분리**: 지금 통계 API는 고객이 한 명이라 user_id로 데이터를 거르지 않아요. 고객이 늘면 통계 쿼리 조건에 `CurrentUserProvider` 값을 넣어야 해요.
 - **고객별 하루 질문 수 제한**: Gemini 비용과 남용을 막으려면 필요해요. (일요일 README 설계에 포함 예정)
+
+## 서킷 브레이커 (Spring → analysis-service)
+
+FastAPI가 꺼져 있거나 계속 실패하면, Spring이 요청마다 기다리지 않도록 **두꺼비집**처럼 잠시 끊어요. (Resilience4j)
+
+```
+CLOSED (평소: 그대로 호출)
+  │ 최근 10번 중 50% 이상 실패 (최소 5번 호출 뒤 판단)
+  ▼
+OPEN (FastAPI를 부르지 않고 바로 "분석 서버가 잠시 쉬는 중이에요" 대체 응답)
+  │ 30초 뒤 자동으로
+  ▼
+HALF_OPEN (2번만 시험 호출)
+  ├─ 성공 → CLOSED
+  └─ 실패 → 다시 OPEN
+```
+
+- 리뷰(`/api/review`)와 에이전트(`/api/agent/ask`)가 **같은 서킷**을 써요. 같은 FastAPI 서버를 부르니까요.
+- 실패로 세는 것: 연결 실패, 시간 초과, 5xx(FastAPI가 "LLM을 지금 못 써요"라고 주는 503 포함).
+  4xx는 서버 고장이 아니라 요청 문제라 세지 않아요.
+- 기준은 `application.yml`의 `resilience4j.circuitbreaker.instances.analysisService`에서 바꿔요.
+  (`failure-rate-threshold`, `wait-duration-in-open-state`, `sliding-window-size`, `permitted-number-of-calls-in-half-open-state` 등)
+- 상태 보기: `GET http://localhost:8081/actuator/circuitbreakers`, `GET http://localhost:8081/actuator/health`
+  - Actuator는 이 두 개만 열어 뒀어요. 서킷이 OPEN이어도 Spring 자체는 살아 있으니 health 전체를 DOWN으로 만들지 않아요.
+
+### 시연 방법
+
+1. Spring, FastAPI를 켜고 상태 확인 → `"state": "CLOSED"`
+   ```powershell
+   Invoke-RestMethod http://localhost:8081/actuator/circuitbreakers | ConvertTo-Json -Depth 5
+   ```
+2. **FastAPI 끄기** (uvicorn 창에서 `Ctrl + C`)
+3. 질문을 5번 보내기 → 모두 "분석 서버에 연결할 수 없어요"
+   ```powershell
+   1..5 | % { Invoke-RestMethod -Method Post http://localhost:8081/api/agent/ask -ContentType "application/json; charset=utf-8" -Body '{"question":"최근 3개월 손익은?"}' }
+   ```
+4. 상태 확인 → `"state": "OPEN"`. 이때 질문하면 기다리지 않고 바로 "분석 서버가 잠시 쉬는 중이에요"
+5. **30초 기다리기** → 상태 확인 → `"state": "HALF_OPEN"`
+6. **FastAPI 켜기** → 질문 2번 (시험 호출) → 상태 확인 → `"state": "CLOSED"`
+   - FastAPI를 켜기 전에 질문하면 시험 호출이 실패해서 다시 OPEN이 돼요.
+
+## 상용화 고려 사항
+
+- **유료 모델 + 서킷 브레이커**: 지금은 Gemini 무료 등급이라 503(바쁨)·429(한도 초과)가 자주 나요.
+  고객에게 서비스하려면 유료 등급(사용량 보장)으로 바꾸고, 서킷 브레이커로 장애가 길어질 때 빨리 대체 응답을 줘야 해요.
+  - 지금 서킷은 Spring → FastAPI 한 곳에만 있어요. LLM 쪽은 "실패한 모델 5분 건너뛰기"가 비슷한 역할을 해요.
+  - 서버를 여러 대 띄우면 서킷 상태와 모델 건너뛰기 목록이 서버마다 따로예요. 필요하면 Redis 같은 공유 저장소로 옮겨요.
+- **모델 비용 관리**: 질문당 LLM 호출 수(최대 4번)와 고객별 하루 질문 수 제한으로 비용 상한을 정해요.
+- **장애 알림**: 서킷이 OPEN이 되면 알림(슬랙 등)을 보내도록 Actuator 지표를 모니터링에 연결해요.
 
 ## 프롬프트 v1 → v2 개선
 

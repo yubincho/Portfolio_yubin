@@ -10,9 +10,11 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
@@ -38,7 +40,7 @@ class AgentServiceTest {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         server = MockRestServiceServer.bindTo(builder).build();
         // user_id는 CurrentUserProvider가 정한다 (테스트에서는 고정값)
-        agentService = new AgentService(new AnalysisClient(builder.build()), () -> "owner");
+        agentService = new AgentService(new AnalysisClient(builder.build(), CircuitBreaker.ofDefaults("test")), () -> "owner");
     }
 
     @Test
@@ -48,7 +50,9 @@ class AgentServiceTest {
                 .andExpect(content().json("{\"question\":\"최근 3개월 손익은?\",\"user_id\":\"owner\"}"))
                 .andRespond(withSuccess("""
                         {"answer": "실현 손익은 -123,456원 (손실)이에요.",
-                         "used_tools": ["get_summary"], "verified": true, "refused": false,
+                         "used_tools": [{"tool": "get_summary", "from_date": "2026-09-05", "to_date": "2026-12-05"},
+                                        {"tool": "get_positions", "from_date": null, "to_date": null}],
+                         "verified": true, "refused": false,
                          "model": "test-model", "verify_problems": []}
                         """, MediaType.APPLICATION_JSON));
 
@@ -57,7 +61,9 @@ class AgentServiceTest {
         server.verify();
         assertThat(result.status()).isEqualTo(AgentDto.Status.OK);
         assertThat(result.answer()).contains("-123,456원");
-        assertThat(result.usedTools()).containsExactly("get_summary");
+        assertThat(result.usedTools()).containsExactly(
+                new AgentDto.UsedTool("get_summary", LocalDate.of(2026, 9, 5), LocalDate.of(2026, 12, 5)),
+                new AgentDto.UsedTool("get_positions", null, null));
         assertThat(result.verified()).isTrue();
         assertThat(result.refused()).isFalse();
     }

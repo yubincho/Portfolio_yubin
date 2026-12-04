@@ -10,6 +10,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -42,7 +43,7 @@ class ReviewServiceTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
         server = MockRestServiceServer.bindTo(builder).build();
-        reviewService = new ReviewService(new AnalysisClient(builder.build()));
+        reviewService = new ReviewService(new AnalysisClient(builder.build(), CircuitBreaker.ofDefaults("test")));
     }
 
     @Test

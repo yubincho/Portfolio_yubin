@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -36,13 +37,30 @@ public class AgentDto {
     public record Result(
             Status status,
             String answer,
-            List<String> usedTools,
+            List<UsedTool> usedTools,    // 부른 도구와 조회 기간 ("어느 기간 숫자인지" 화면에 보여주기용)
             boolean verified,            // 숫자 검증 통과 여부
             boolean refused,             // 투자 권유·예측 질문이라 거절했는지
             String model,
             List<String> verifyProblems, // 검증에서 찾은 문제 (화면에서 "숫자 확인 필요" 안내용)
             String message               // UNAVAILABLE일 때 안내 문구
     ) {}
+
+    /**
+     * 부른 도구와 조회 기간 (Spring → 화면)
+     * fromDate가 null이면 처음 거래부터. 보유 현황처럼 기간이 없는 도구는 둘 다 null.
+     */
+    public record UsedTool(String tool, LocalDate fromDate, LocalDate toDate) {}
+
+    /** analysis-service가 주는 도구 정보 (snake_case) */
+    public record AnalysisUsedTool(
+            String tool,
+            @JsonProperty("from_date") LocalDate fromDate,
+            @JsonProperty("to_date") LocalDate toDate
+    ) {
+        public UsedTool toUsedTool() {
+            return new UsedTool(tool, fromDate, toDate);
+        }
+    }
 
     /** Spring → analysis-service POST /agent/ask */
     public record AnalysisAskRequest(
@@ -53,7 +71,7 @@ public class AgentDto {
     /** analysis-service → Spring */
     public record AnalysisAskResponse(
             String answer,
-            @JsonProperty("used_tools") List<String> usedTools,
+            @JsonProperty("used_tools") List<AnalysisUsedTool> usedTools,
             boolean verified,
             boolean refused,
             String model,
