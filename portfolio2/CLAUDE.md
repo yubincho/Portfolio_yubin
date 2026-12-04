@@ -38,6 +38,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`)
   → `portfolio2/dashboard/data/dashboard.json`
 - 채팅 예시 답변 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_agent_examples` → `dashboard/data/agent_examples.json`
+  - 질문별로 합쳐 저장: 이번에 성공한 질문만 새 값, 실패한 질문은 기존 값 유지(파일 되돌릴 필요 없음). 예시마다 `savedAt`(받은 시각). 하나도 못 받으면 파일 안 건드림
 - 대시보드 보기: `dashboard` 폴더에서 `python -m http.server 5500` → `http://localhost:5500` (파일을 직접 열면 CORS·fetch가 막혀요)
   - 서버 주소는 `dashboard/js/config.js`의 `API_BASE` 한 곳. 서버가 꺼져 있으면 예시 모드
 - Java 테스트 (Spring 없이 실행되는 순수 단위 테스트):
@@ -48,7 +49,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (2개, 요약의 가장 최근 매도 날짜 `lastSoldDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 85개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 90개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
