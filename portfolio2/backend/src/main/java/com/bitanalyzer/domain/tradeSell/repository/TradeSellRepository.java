@@ -27,6 +27,10 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
     @Query("SELECT MIN(s.soldAt) FROM TradeSell s")
     OffsetDateTime findFirstSoldAt();
 
+    /** end 직전까지 가장 최근에 판 시각 ("이 기간에는 매도가 없어요. 가장 최근 매도는 ○월 ○일" 안내용). 없으면 null */
+    @Query("SELECT MAX(s.soldAt) FROM TradeSell s WHERE s.soldAt < :end")
+    OffsetDateTime findLastSoldAtBefore(@Param("end") OffsetDateTime end);
+
     /** 기간 안의 매도를 최근 순으로 (start 포함, end 미포함) */
     List<TradeSell> findBySoldAtGreaterThanEqualAndSoldAtLessThanOrderBySoldAtDesc(
             OffsetDateTime start, OffsetDateTime end, Pageable pageable);

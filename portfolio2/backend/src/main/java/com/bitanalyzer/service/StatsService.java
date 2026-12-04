@@ -56,7 +56,14 @@ public class StatsService {
                 s.getRealizedPnl(),
                 pct(s.getRealizedPnl(), s.getCostAmount()),
                 s.getFeeKrw(),
-                c.getClosedCount(), avgHoldHours);
+                c.getClosedCount(), avgHoldHours,
+                lastSoldDate(p.end()));
+    }
+
+    /** to 날짜까지 중 가장 최근 매도 날짜 (한국 시간). 기간 안에 매도가 없을 때 안내에 쓴다 */
+    private LocalDate lastSoldDate(OffsetDateTime end) {
+        OffsetDateTime last = tradeSellRepository.findLastSoldAtBefore(end);
+        return last == null ? null : last.atZoneSameInstant(KST).toLocalDate();
     }
 
     public List<StatsDto.GroupStat> byMarket(LocalDate from, LocalDate to) {

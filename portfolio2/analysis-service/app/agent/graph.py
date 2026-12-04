@@ -3,7 +3,8 @@
 
 START → guard ─(투자 권유·예측)→ refuse (INVESTMENT_ADVICE) → END
           └→ plan_tools (LLM) ─(범위 밖: 날씨, 주식 등)→ refuse_out_of_scope (OUT_OF_SCOPE) → END
-                └→ run_tools (코드) → write_answer (LLM) → verify (코드)
+                └→ run_tools (코드) ─(기간 매도 0건)→ no_sells (코드, Gemini 안 부름) → END
+                      └→ write_answer (LLM) → verify (코드)
                                                                       ├─ 통과 → END
                                                                       ├─ 실패(처음) → rewrite (LLM) → verify
                                                                       └─ 또 실패 → fallback → END
@@ -28,8 +29,9 @@ from zoneinfo import ZoneInfo
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
+from app.agent import no_sells
 from app.agent.guard import out_of_scope_answer, refusal_answer, should_refuse
-from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, run_tool, takes_period
+from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, ToolOutput, run_tool, takes_period
 from app.agent.verify import verify_answer
 from app.core.llm import LlmUnavailableError, generate_structured, remaining_seconds
 from app.schemas.agent import AgentAnswer, AskResponse, ToolPlan, UsedTool
@@ -53,7 +55,7 @@ SAFE_ANSWER = ("답을 만드는 중에 투자 권유로 보일 수 있는 표�
 UNAVAILABLE_MESSAGE = "지금은 답을 만들 수 없어요. 잠시 후 다시 시도해 주세요."
 
 LlmFn = Callable[..., tuple[BaseModel, str]]          # (prompt, schema, *, deadline) → (답, 모델)
-ToolFn = Callable[[str, date | None, date | None, str], object]
+ToolFn = Callable[[str, date | None, date | None, str], ToolOutput]
 
 
 class AgentState(TypedDict, total=False):
@@ -140,6 +142,7 @@ class TradeJournalAgent:
         g.add_node("refuse_out_of_scope", self._refuse_out_of_scope)
         g.add_node("plan_tools", self._plan_tools)
         g.add_node("run_tools", self._run_tools)
+        g.add_node("no_sells", self._no_sells)
         g.add_node("write_answer", self._write_answer)
         g.add_node("verify", self._verify)
         g.add_node("rewrite", self._rewrite)
@@ -150,7 +153,9 @@ class TradeJournalAgent:
         g.add_edge("refuse", END)
         g.add_conditional_edges("plan_tools", self._after_plan)
         g.add_edge("refuse_out_of_scope", END)
-        g.add_edge("run_tools", "write_answer")
+        g.add_conditional_edges("run_tools",
+                                lambda s: "no_sells" if no_sells.no_sell_period(s["tool_results"]) else "write_answer")
+        g.add_edge("no_sells", END)
         g.add_conditional_edges("write_answer", lambda s: END if s.get("unavailable") else "verify")
         g.add_conditional_edges("verify", self._after_verify)
         g.add_conditional_edges("rewrite", lambda s: "fallback" if s.get("rewrite_failed") else "verify")
@@ -199,13 +204,34 @@ class TradeJournalAgent:
             used += 1
             entry = {"tool": call["tool"], "from": call["from"], "to": call["to"]}
             try:
-                entry["result"] = self._tool(call["tool"], _parse_date(call["from"]),
-                                             _parse_date(call["to"]), s["user_id"])
+                output = self._tool(call["tool"], _parse_date(call["from"]), _parse_date(call["to"]), s["user_id"])
+                entry["result"], entry["raw"] = output.view, output.raw
             except ToolError as e:
                 log.warning("도구 실패: %s", e)
                 entry["error"] = "지금은 이 정보를 불러올 수 없어요"
             results.append(entry)
         return {"tool_results": results, "tool_calls": used}
+
+    def _no_sells(self, s: AgentState) -> dict:
+        """기간 매도 0건: 손익·수익률·수수료를 말하지 않고, 가장 최근 매도 날짜와 함께 정해진 문구로 답해요"""
+        period_from, period_to = no_sells.no_sell_period(s["tool_results"])
+        from_date = _parse_date(period_from)
+        to_date = _parse_date(period_to) or s["today"]
+        last_sold = no_sells.last_sold_date(s["tool_results"])
+        if last_sold == no_sells.UNKNOWN:
+            last_sold = self._fetch_last_sold(from_date, to_date, s["user_id"])
+        answer = no_sells.no_sells_answer(from_date, to_date, last_sold, s["today"])
+        return {"answer": answer, "verified": True}
+
+    def _fetch_last_sold(self, from_date: date | None, to_date: date, user_id: str):
+        """코인별 도구만 불렀을 때: Spring 요약 API에서 가장 최근 매도 날짜를 받아 와요 (LLM 아님)"""
+        try:
+            raw = self._tool("get_summary", from_date, to_date, user_id).raw
+        except ToolError as e:
+            log.warning("가장 최근 매도 날짜를 못 받아 왔어요: %s", e)
+            return no_sells.UNKNOWN
+        value = raw.get("lastSoldDate")
+        return date.fromisoformat(value) if value else None
 
     def _write_answer(self, s: AgentState) -> dict:
         try:

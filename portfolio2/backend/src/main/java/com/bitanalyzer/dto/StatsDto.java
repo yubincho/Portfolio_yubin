@@ -27,7 +27,8 @@ public class StatsDto {
             BigDecimal returnRatePct,    // 수익률 (%) = 실현 손익 ÷ 판 수량의 원가
             BigDecimal feeKrw,           // 낸 수수료 (원)
             long closedCycleCount,       // 끝난 투자 기간 수
-            BigDecimal avgHoldHours      // 평균 보유 시간 (시간)
+            BigDecimal avgHoldHours,     // 평균 보유 시간 (시간)
+            LocalDate lastSoldDate       // to 날짜까지 중 가장 최근 매도 날짜 (한국 시간, 기간 밖일 수 있음). 매도가 없으면 null
     ) {}
 
     /** 코인별·월별·요일별·시간대별 통계 한 줄 */

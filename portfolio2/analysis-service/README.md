@@ -13,7 +13,7 @@ POST /review {"from_date": "2026-01-01", "to_date": "2026-06-30"}
 
 ```powershell
 uv run uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-uv run pytest                                       # 단위 테스트 57개 (DB·Gemini·Spring 없이)
+uv run pytest                                       # 단위 테스트 85개 (DB·Gemini·Spring 없이)
 uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프트 v1/v2로 비교
 ```
 
@@ -27,7 +27,8 @@ uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프
 ```
 START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (INVESTMENT_ADVICE) → END
           └→ plan_tools (LLM) ─(범위 밖: 날씨, 주식, 일반 상식)→ refuse_out_of_scope (OUT_OF_SCOPE) → END
-                └→ run_tools (코드) → write_answer (LLM) → verify (코드)
+                └→ run_tools (코드) ─(기간 매도 0건)→ no_sells (코드, Gemini 안 부름) → END
+                      └→ write_answer (LLM) → verify (코드)
                                                                       ├─ 통과 → END
                                                                       ├─ 실패(처음) → rewrite (LLM) → verify
                                                                       └─ 또 실패 → fallback → END
@@ -39,6 +40,7 @@ START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (I
 | `plan_tools` | ○ | 오늘 날짜(한국 시간, 요일)를 받아 도구와 기간을 고름. 모양은 `ToolPlan`으로 고정. 미래 날짜·중복은 코드가 정리 |
 | `refuse_out_of_scope` | ✕ | plan_tools가 `out_of_scope=true`(매매 기록과 관계없는 질문)라고 하면 도구 없이 정해진 문구로 거절 |
 | `run_tools` | ✕ | Spring 호출 (도구당 10초). user_id와 내부 토큰은 코드가 넣음. 결과는 `views.py`가 부호·단위·이긴/진 횟수가 붙은 한국어로 바꿈 |
+| `no_sells` | ✕ | 매도 통계 도구만 불렀고 그 기간 매도가 0건이면 손익·수익률·수수료를 말하지 않고 "이 기간(9/5~12/5)에는 매도 기록이 없어요. 가장 최근 매도는 ○월 ○일이에요. 기간을 넓혀서 물어보시겠어요?"로 답함. 날짜는 Spring 요약의 `lastSoldDate`(코인별 도구만 불렀으면 요약 API를 한 번 더 부름). 보유 현황을 같이 물으면 LLM이 답함 |
 | `write_answer` | ○ | 도구 결과 글자만 근거로 답 |
 | `verify` | ✕ | 숫자가 도구 결과에 있는지, 손실 숫자에 `-`가 있는지, "사세요" 같은 권유 표현이 없는지 |
 | `rewrite` | ○ | 검증 실패 이유를 알려 주고 한 번만 다시 씀 |

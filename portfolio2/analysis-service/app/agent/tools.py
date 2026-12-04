@@ -13,6 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 
 from app.agent import views
@@ -43,6 +44,13 @@ def takes_period(name: str) -> bool:
     return name in _TOOLS and _TOOLS[name][1]
 
 
+@dataclass(frozen=True)
+class ToolOutput:
+    """도구 하나의 결과. view는 LLM이 읽는 한국어 글자, raw는 코드가 판단할 때 쓰는 Spring 원본"""
+    view: object
+    raw: object
+
+
 class ToolError(Exception):
     """Spring 호출 실패"""
 
@@ -62,8 +70,8 @@ def call_spring(path: str, params: dict, user_id: str) -> object:
         raise ToolError(f"{path} 호출 실패: {type(e).__name__}") from e
 
 
-def run_tool(name: str, from_date: date | None, to_date: date | None, user_id: str) -> object:
-    """도구 하나 실행 → 한국어 글자(dict/list). 모르는 도구 이름이면 ToolError"""
+def run_tool(name: str, from_date: date | None, to_date: date | None, user_id: str) -> ToolOutput:
+    """도구 하나 실행 → ToolOutput(한국어 글자, Spring 원본). 모르는 도구 이름이면 ToolError"""
     if name not in _TOOLS:
         raise ToolError(f"모르는 도구: {name}")
     path, takes_period, to_view = _TOOLS[name]
@@ -71,4 +79,5 @@ def run_tool(name: str, from_date: date | None, to_date: date | None, user_id: s
     if takes_period:
         params = {"from": from_date.isoformat() if from_date else None,
                   "to": to_date.isoformat() if to_date else None}
-    return to_view(call_spring(path, params, user_id))
+    raw = call_spring(path, params, user_id)
+    return ToolOutput(view=to_view(raw), raw=raw)
