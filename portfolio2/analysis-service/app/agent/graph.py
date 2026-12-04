@@ -69,6 +69,7 @@ class AgentState(TypedDict, total=False):
     plan: list[dict]
     tool_results: list[dict]
     answer: str
+    answer_source: str       # LLM / RULE (답을 누가 만들었나)
     model: str | None
     problems: list[str]
     rewrites: int
@@ -129,6 +130,7 @@ class TradeJournalAgent:
             verified=state.get("verified", False),
             refused=state.get("refused", False),
             refuse_reason=state.get("refuse_reason"),
+            answer_source=state["answer_source"],
             model=state.get("model"),
             verify_problems=state.get("problems", []),
         )
@@ -168,11 +170,12 @@ class TradeJournalAgent:
         return {"refused": should_refuse(s["question"])}
 
     def _refuse(self, s: AgentState) -> dict:
-        return {"answer": refusal_answer(), "verified": True, "refuse_reason": "INVESTMENT_ADVICE"}
+        return {"answer": refusal_answer(), "answer_source": "RULE", "verified": True,
+                "refuse_reason": "INVESTMENT_ADVICE"}
 
     def _refuse_out_of_scope(self, s: AgentState) -> dict:
         """도구를 부르지 않고 정해진 문구로 거절 (LLM이 쓴 답이 아니라서 검증할 숫자도 없음)"""
-        return {"answer": out_of_scope_answer(), "verified": True, "refused": True,
+        return {"answer": out_of_scope_answer(), "answer_source": "RULE", "verified": True, "refused": True,
                 "refuse_reason": "OUT_OF_SCOPE", "plan": []}
 
     @staticmethod
@@ -221,7 +224,7 @@ class TradeJournalAgent:
         if dates is None:
             dates = self._fetch_sell_dates(from_date, to_date, s["user_id"])
         answer = no_sells.no_sells_answer(from_date, to_date, dates, s["today"])
-        return {"answer": answer, "verified": True}
+        return {"answer": answer, "answer_source": "RULE", "verified": True}
 
     def _fetch_sell_dates(self, from_date: date | None, to_date: date, user_id: str):
         """코인별 도구만 불렀을 때: Spring 요약 API에서 매도 날짜들을 받아 와요 (LLM 아님). 실패하면 None"""
@@ -237,7 +240,7 @@ class TradeJournalAgent:
             answer, model, calls = self._call_llm(s, self._answer_prompt(s), AgentAnswer)
         except LlmUnavailableError as e:
             return {"unavailable": str(e)}
-        return {"answer": answer.answer.strip(), "model": model, "llm_calls": calls}
+        return {"answer": answer.answer.strip(), "answer_source": "LLM", "model": model, "llm_calls": calls}
 
     def _verify(self, s: AgentState) -> dict:
         if not s["verify_enabled"]:
@@ -264,12 +267,13 @@ class TradeJournalAgent:
         except LlmUnavailableError as e:
             log.warning("다시 쓰기 실패: %s", e)
             return {"rewrites": 1, "rewrite_failed": True}
-        return {"answer": answer.answer.strip(), "model": model, "llm_calls": calls, "rewrites": 1}
+        return {"answer": answer.answer.strip(), "answer_source": "LLM", "model": model, "llm_calls": calls,
+                "rewrites": 1}
 
     def _fallback(self, s: AgentState) -> dict:
         """두 번째 검증도 실패: 권유 표현이 있으면 답을 버리고, 숫자 문제면 답은 두고 verified=false"""
         if any("투자 권유" in p for p in s["problems"]):
-            return {"answer": SAFE_ANSWER, "verified": False}
+            return {"answer": SAFE_ANSWER, "answer_source": "RULE", "verified": False}   # LLM 답을 버리고 정해진 문구
         return {"verified": False}
 
     # ---------- 도우미 ----------

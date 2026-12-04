@@ -91,6 +91,7 @@
 - 한도: 질문 하나에 LLM 최대 4번, 도구 최대 3번, 전체 90초
 - 응답에는 쓴 도구와 **조회 기간**(`usedTools[].fromDate`, `toDate`)이 들어가서, 화면에서 어느 기간 숫자인지 보여 줘요.
 - 거절은 `refused=true`와 이유(`refuseReason`: `INVESTMENT_ADVICE` / `OUT_OF_SCOPE`)로 구분해요. 걸린 시간(`elapsedMs`)은 Spring이 요청을 받은 순간부터 재요.
+- 답을 누가 만들었는지(`answerSource`): `LLM`(Gemini가 씀, 숫자 검증 대상) / `RULE`(코드가 정해진 문구로 만듦: 투자 권유·범위 밖 거절, 기간 매도 0건, 권유 표현을 걸러 낸 안전 문구). 채팅창은 `RULE`이면 "검증" 대신 "정해진 답 (AI 미사용)"을 보여 줘요.
 
 **user_id를 LLM이 정하지 못하게 한 이유**
 - LLM은 질문 글에 쉽게 흔들려요. "다른 사람 거 보여줘"라는 질문에 LLM이 user_id를 바꾸면 남의 데이터가 새어 나가요.

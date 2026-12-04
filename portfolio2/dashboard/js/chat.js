@@ -9,7 +9,7 @@
  * - 서버 답은 textContent로만 넣어요 (innerHTML 금지 → 답에 HTML이 섞여 와도 실행되지 않음).
  *
  * 화면에 보여 주는 값은 에이전트 응답에 있는 값(usedTools, verified, refused, refuseReason,
- * verifyProblems, elapsedMs)만 써요.
+ * answerSource, verifyProblems, elapsedMs)만 써요.
  */
 (function () {
   "use strict";
@@ -43,6 +43,9 @@
     INVESTMENT_ADVICE: "투자 판단 질문이라 답하지 않았어요",
     OUT_OF_SCOPE: "매매 기록과 관계없는 질문이라 답하지 않았어요",
   };
+
+  // answerSource가 RULE(코드가 정해진 문구로 만든 답)일 때 "검증" 대신 보여 줄 문구
+  const RULE_ANSWER_LABEL = "정해진 답 (AI 미사용)";
 
   const el = {
     status: document.getElementById("chat-status"),
@@ -254,22 +257,28 @@
       : "없음";
     box.appendChild(metaItem("도구", toolText));
 
-    let verifyText;
-    if (response.refused) {
-      verifyText = REFUSE_LABELS[response.refuseReason] || "답하지 않는 질문이에요";
-    } else if (response.verified) {
-      verifyText = "숫자 검증 통과";
-    } else {
-      const problems = response.verifyProblems || [];
-      verifyText = "숫자 확인 필요" + (problems.length ? ` (${problems.join(", ")})` : "");
+    if (response.answerSource === "RULE") {
+      // 코드가 만든 답(거절, 매도 0건 등)은 AI가 쓴 답이 아니라서 숫자 검증 대상이 아니에요
+      box.appendChild(metaItem("", RULE_ANSWER_LABEL, "ok"));
+    } else if (!response.refused) {
+      box.appendChild(verifyItem(response));
     }
-    box.appendChild(metaItem("검증", verifyText, response.verified || response.refused ? "ok" : "warn"));
+    if (response.refused) {
+      box.appendChild(metaItem("거절", REFUSE_LABELS[response.refuseReason] || "답하지 않는 질문이에요"));
+    }
 
     // 서버(Spring)가 잰 시간. 응답에 없으면 보여 주지 않아요
     if (typeof response.elapsedMs === "number") {
       box.appendChild(metaItem("시간", `${(response.elapsedMs / 1000).toFixed(1)}초`));
     }
     return box;
+  }
+
+  /** AI가 쓴 답의 숫자 검증 결과 (answerSource가 없던 예전 응답도 여기로 와요) */
+  function verifyItem(response) {
+    if (response.verified) return metaItem("검증", "숫자 검증 통과", "ok");
+    const problems = response.verifyProblems || [];
+    return metaItem("검증", "숫자 확인 필요" + (problems.length ? ` (${problems.join(", ")})` : ""), "warn");
   }
 
   function period(tool) {
@@ -280,9 +289,12 @@
   function metaItem(label, value, tone) {
     const item = document.createElement("span");
     item.className = "meta-item" + (tone ? ` meta-${tone}` : "");
-    const strong = document.createElement("strong");
-    strong.textContent = `${label} `;
-    item.append(strong, document.createTextNode(value));
+    if (label) {
+      const strong = document.createElement("strong");
+      strong.textContent = `${label} `;
+      item.append(strong);
+    }
+    item.append(document.createTextNode(value));
     return item;
   }
 

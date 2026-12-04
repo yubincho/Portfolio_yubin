@@ -13,7 +13,7 @@ POST /review {"from_date": "2026-01-01", "to_date": "2026-06-30"}
 
 ```powershell
 uv run uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-uv run pytest                                       # 단위 테스트 96개 (DB·Gemini·Spring 없이)
+uv run pytest                                       # 단위 테스트 102개 (DB·Gemini·Spring 없이)
 uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프트 v1/v2로 비교
 ```
 

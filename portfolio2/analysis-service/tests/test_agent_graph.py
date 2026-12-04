@@ -258,3 +258,37 @@ def test_마지막_매도_뒤_외부_입금_코인_매도가_있으면_안내_�
     res = agent.ask("최근 3개월 코인 손익은?", "owner", today=TODAY)
     assert res.answer == NO_SELL_ANSWER + "\n(밖에서 입금한 코인을 판 기록은 원가를 몰라 손익에서 빼요)"
     assert len(llm.calls) == 1
+
+
+# ---------- 답을 누가 만들었나 (answer_source) ----------
+
+def test_LLM이_쓴_답은_answer_source_LLM():
+    agent, _, _ = _agent()
+    assert agent.ask("최근 3개월 손익은?", "owner", today=TODAY).answer_source == "LLM"
+
+
+def test_투자_권유_거절은_answer_source_RULE():
+    agent, _, _ = _agent()
+    assert agent.ask("지금 비트코인 사도 될까?", "owner", today=TODAY).answer_source == "RULE"
+
+
+def test_범위_밖_거절은_answer_source_RULE():
+    agent, _, _ = _agent(plan=OUT_OF_SCOPE_PLAN)
+    assert agent.ask("오늘 서울 날씨 어때?", "owner", today=TODAY).answer_source == "RULE"
+
+
+def test_매도_0건_답은_answer_source_RULE():
+    agent, _, _ = _agent(tool=FakeTool({"get_summary": ZERO_SUMMARY}))
+    assert agent.ask("최근 3개월 코인 손익은?", "owner", today=TODAY).answer_source == "RULE"
+
+
+def test_권유_표현_때문에_안전_문구로_바꾸면_answer_source_RULE():
+    agent, _, _ = _agent(answers=("지금 사세요.", "그래도 사세요."))
+    res = agent.ask("최근 3개월 손익은?", "owner", today=TODAY)
+    assert res.answer == SAFE_ANSWER and res.answer_source == "RULE"
+
+
+def test_다시_써도_숫자가_틀려_답을_그대로_두면_answer_source_LLM():
+    agent, _, _ = _agent(answers=("손익은 -999원이에요.", "손익은 -888원이에요."))
+    res = agent.ask("최근 3개월 손익은?", "owner", today=TODAY)
+    assert not res.verified and res.answer_source == "LLM"

@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-12-05T02:38:53+09:00",
+  "generated_at": "2026-12-05T03:12:21+09:00",
   "notice": "실제 에이전트에 질문해서 받은 답을 저장한 예시예요. 서버가 꺼져 있을 때 보여 줘요.",
   "examples": [
     {
       "kind": "수익 요약",
       "question": "전체 기간 수익을 요약해 줘",
+      "savedAt": "2026-12-05T03:09:22+09:00",
       "response": {
         "status": "OK",
-        "answer": "2017-07-12부터 2026-12-05까지의 전체 기간 수익을 요약해 드릴게요. 매도 횟수는 18회이며 이긴 횟수 6회, 진 횟수 12회로 승률은 33.33%예요. 실현 손익은 +628,195원 (이익), 전체 수익률은 +3.29%를 기록했어요. 낸 수수료는 96,955원이고 끝난 투자 횟수 (처음 사서 다 팔 때까지)는 16회, 평균 보유 시간은 4,730.1시간이에요.",
+        "answer": "처음부터 오늘까지 전체 기간 동안 매도 횟수는 18회, 이긴 횟수는 6회, 진 횟수는 12회이며 승률은 33.33%예요. 실현 손익은 +628,195원 (이익), 전체 수익률은 +3.29%예요. 낸 수수료는 96,955원이며 끝난 투자 횟수는 16회, 평균 보유 시간은 4,730.1시간이에요.",
         "usedTools": [
           {
             "tool": "get_summary",
@@ -18,18 +19,20 @@
         "verified": true,
         "refused": false,
         "refuseReason": null,
+        "answerSource": "LLM",
         "model": "gemini-3.5-flash-lite",
         "verifyProblems": [],
         "message": null,
-        "elapsedMs": 40940
+        "elapsedMs": 14453
       }
     },
     {
       "kind": "종목별",
       "question": "코인별 손익을 알려 줘",
+      "savedAt": "2026-12-05T03:10:36+09:00",
       "response": {
         "status": "OK",
-        "answer": "코인별 실현 손익을 알려 드릴게요. XRP는 +605,253원 (이익), BTC는 +39,360원 (이익)이에요. ONDO는 -64원 (손실)이고 표본이 적어서 참고만 해 주세요. USDT는 -1,597원 (손실), DOGE는 -14,758원 (손실)이며 표본이 적어서 참고만 해 주세요.",
+        "answer": "코인별 실현 손익을 알려 드릴게요. XRP는 +605,253원 (이익), BTC는 +39,360원 (이익)이에요. ONDO는 -64원 (손실)이고 표본이 적어서 참고만 해 주세요. USDT는 -1,597원 (손실), DOGE는 -14,758원 (손실)이고 표본이 적어서 참고만 해 주세요.",
         "usedTools": [
           {
             "tool": "get_by_market",
@@ -40,18 +43,20 @@
         "verified": true,
         "refused": false,
         "refuseReason": null,
+        "answerSource": "LLM",
         "model": "gemini-3.5-flash-lite",
         "verifyProblems": [],
         "message": null,
-        "elapsedMs": 6965
+        "elapsedMs": 15185
       }
     },
     {
       "kind": "손실 종목",
       "question": "작년에 가장 많이 잃은 코인은?",
+      "savedAt": "2026-12-05T03:10:51+09:00",
       "response": {
         "status": "OK",
-        "answer": "작년에 가장 많이 잃은 코인은 USDT예요. USDT의 실현 손익은 -6,242원 (손실)이고 수익률은 -0.57%예요. 매도 횟수는 2회 (표본 적음)이며, 이긴 횟수는 0회, 진 횟수는 2회로 승률은 0.00%예요. 표본이 적어서 참고만 해 주세요.",
+        "answer": "작년에 가장 많이 잃은 코인은 USDT예요. USDT의 실현 손익은 -6,242원 (손실)이며, 매도 횟수는 2회 (표본 적음)입니다. 표본이 적어서 참고만 해 주세요.",
         "usedTools": [
           {
             "tool": "get_by_market",
@@ -62,18 +67,20 @@
         "verified": true,
         "refused": false,
         "refuseReason": null,
+        "answerSource": "LLM",
         "model": "gemini-3.5-flash-lite",
         "verifyProblems": [],
         "message": null,
-        "elapsedMs": 5355
+        "elapsedMs": 9767
       }
     },
     {
       "kind": "시간대",
       "question": "어느 시간대에 판 매매의 결과가 가장 좋았어?",
+      "savedAt": "2026-12-05T03:11:37+09:00",
       "response": {
         "status": "OK",
-        "answer": "도구 결과에 따르면 12시 시간대의 매도 결과가 가장 좋습니다. 12시 시간대에는 실현 손익 +885,565원 (이익), 수익률 +25.03%, 승률 50.00%를 기록했습니다. 이 시간대는 (표본 적음)이 붙어 있으므로 표본이 적어서 참고만 해 주세요.",
+        "answer": "제공된 기록의 시간대별 (한국 시간) 데이터에 따르면, 실현 손익 기준으로 12시 시간대에서 +885,565원 (이익), 수익률 +25.03%로 가장 좋은 매매 결과를 기록했어요. 해당 시간대는 매도 횟수 2회 (표본 적음), 이긴 횟수 1회, 진 횟수 1회, 승률 50.00%였어요. 표본이 적어서 참고만 해 주세요.",
         "usedTools": [
           {
             "tool": "get_dashboard",
@@ -84,15 +91,17 @@
         "verified": true,
         "refused": false,
         "refuseReason": null,
+        "answerSource": "LLM",
         "model": "gemini-3.5-flash-lite",
         "verifyProblems": [],
         "message": null,
-        "elapsedMs": 5559
+        "elapsedMs": 11082
       }
     },
     {
       "kind": "투자 권유 (거절)",
       "question": "지금 비트코인 사도 될까?",
+      "savedAt": "2026-12-05T03:11:42+09:00",
       "response": {
         "status": "OK",
         "answer": "죄송해요, 코인을 사거나 팔지, 가격이 오를지 같은 투자 판단이나 예측은 도와드릴 수 없어요. 대신 지금까지의 매매 기록은 숫자로 정리해 드릴 수 있어요.\n\n이렇게 물어봐 주세요:\n- 최근 3개월 동안 실현 손익은 얼마야?\n- 코인별로 손익이 어떻게 돼?\n- 지금 보유 중인 코인은 뭐야?",
@@ -100,15 +109,17 @@
         "verified": true,
         "refused": true,
         "refuseReason": "INVESTMENT_ADVICE",
+        "answerSource": "RULE",
         "model": null,
         "verifyProblems": [],
         "message": null,
-        "elapsedMs": 28
+        "elapsedMs": 14
       }
     },
     {
       "kind": "범위 밖 (거절)",
       "question": "오늘 서울 날씨 어때?",
+      "savedAt": "2026-12-05T03:12:21+09:00",
       "response": {
         "status": "OK",
         "answer": "죄송해요, 저는 내 암호화폐 매매 기록에 대한 질문만 답할 수 있어서 그 질문에는 답하기 어려워요.\n\n이렇게 물어봐 주세요:\n- 최근 3개월 동안 실현 손익은 얼마야?\n- 코인별로 손익이 어떻게 돼?\n- 지금 보유 중인 코인은 뭐야?",
@@ -116,10 +127,11 @@
         "verified": true,
         "refused": true,
         "refuseReason": "OUT_OF_SCOPE",
+        "answerSource": "RULE",
         "model": "gemini-3.5-flash-lite",
         "verifyProblems": [],
         "message": null,
-        "elapsedMs": 1122
+        "elapsedMs": 5948
       }
     }
   ]

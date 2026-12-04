@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 ToolName = Literal["get_summary", "get_by_market", "get_positions", "get_dashboard"]
 # 거절 이유: 투자 권유·예측(guard, 규칙) / 매매 기록과 관계없는 질문(plan_tools, LLM 판단)
 RefuseReason = Literal["INVESTMENT_ADVICE", "OUT_OF_SCOPE"]
+# 답을 누가 만들었나: LLM(Gemini가 씀) / RULE(코드가 정해진 문구로 만듦: 거절, 매도 0건, 안전 문구)
+AnswerSource = Literal["LLM", "RULE"]
 
 
 class AskRequest(BaseModel):
@@ -34,6 +36,7 @@ class AskResponse(BaseModel):
     verified: bool              # 숫자 검증 통과 여부 (검증을 끈 실행에서는 false)
     refused: bool = False       # 거절했는지 (이유는 refuse_reason)
     refuse_reason: RefuseReason | None = None
+    answer_source: AnswerSource # 화면에서 "정해진 답 (AI 미사용)" 표시용
     model: str | None = None    # 마지막으로 답을 쓴 LLM (거절이면 없음)
     verify_problems: list[str] = []   # 마지막 검증에서 찾은 문제 (화면에서 "숫자 확인 필요" 안내용)
 

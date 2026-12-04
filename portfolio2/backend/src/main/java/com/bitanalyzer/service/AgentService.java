@@ -48,7 +48,7 @@ public class AgentService {
         try {
             AgentDto.AnalysisAskResponse r = analysisClient.ask(question.strip(), userId);
             return new Answer(AgentDto.Status.OK, r.answer(), toUsedTools(r.usedTools()),
-                    r.verified(), r.refused(), r.refuseReason(), r.model(), nullToEmpty(r.verifyProblems()), null);
+                    r.verified(), r.refused(), r.refuseReason(), r.answerSource(), r.model(), nullToEmpty(r.verifyProblems()), null);
         } catch (CallNotPermittedException e) {
             // 서킷 OPEN: 최근 실패가 많아서 FastAPI를 부르지 않았다 (기다리지 않고 바로 대체 응답)
             log.warn("서킷 OPEN → analysis-service 호출 생략 (에이전트)");
@@ -71,7 +71,7 @@ public class AgentService {
     }
 
     private Answer unavailable(String message) {
-        return new Answer(AgentDto.Status.UNAVAILABLE, null, List.of(), false, false, null, null, List.of(), message);
+        return new Answer(AgentDto.Status.UNAVAILABLE, null, List.of(), false, false, null, null, null, List.of(), message);
     }
 
     private static long elapsedMillis(long startedAtNanos) {
@@ -80,10 +80,11 @@ public class AgentService {
 
     /** 걸린 시간을 재기 전의 답 (시간은 마지막에 한 번만 붙인다) */
     private record Answer(AgentDto.Status status, String answer, List<AgentDto.UsedTool> usedTools,
-                          boolean verified, boolean refused, AgentDto.RefuseReason refuseReason, String model,
+                          boolean verified, boolean refused, AgentDto.RefuseReason refuseReason,
+                          AgentDto.AnswerSource answerSource, String model,
                           List<String> verifyProblems, String message) {
         AgentDto.Result toResult(long elapsedMs) {
-            return new AgentDto.Result(status, answer, usedTools, verified, refused, refuseReason, model,
+            return new AgentDto.Result(status, answer, usedTools, verified, refused, refuseReason, answerSource, model,
                     verifyProblems, message, elapsedMs);
         }
     }

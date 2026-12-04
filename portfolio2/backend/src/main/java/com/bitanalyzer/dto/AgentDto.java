@@ -32,6 +32,12 @@ public class AgentDto {
         OUT_OF_SCOPE         // 매매 기록과 관계없는 질문 (날씨, 주식, 일반 상식 등. LLM이 판단)
     }
 
+    /** 답을 누가 만들었나 (화면에서 "정해진 답 (AI 미사용)" 표시용) */
+    public enum AnswerSource {
+        LLM,    // Gemini가 쓴 답 (숫자 검증 대상)
+        RULE    // 코드가 정해진 문구로 만든 답: 투자 권유·범위 밖 거절, 기간 매도 0건, 권유 표현을 걸러 낸 안전 문구
+    }
+
     /** 채팅창 → Spring */
     public record AskRequest(
             @NotBlank(message = "질문을 입력해 주세요")
@@ -47,6 +53,7 @@ public class AgentDto {
             boolean verified,            // 숫자 검증 통과 여부
             boolean refused,             // 거절했는지
             RefuseReason refuseReason,   // 거절 이유 (거절이 아니면 null)
+            AnswerSource answerSource,   // 답을 누가 만들었나 (UNAVAILABLE이면 null)
             String model,
             List<String> verifyProblems, // 검증에서 찾은 문제 (화면에서 "숫자 확인 필요" 안내용)
             String message,              // UNAVAILABLE일 때 안내 문구
@@ -83,6 +90,7 @@ public class AgentDto {
             boolean verified,
             boolean refused,
             @JsonProperty("refuse_reason") RefuseReason refuseReason,
+            @JsonProperty("answer_source") AnswerSource answerSource,
             String model,
             @JsonProperty("verify_problems") List<String> verifyProblems
     ) {}

@@ -54,7 +54,7 @@ class AgentServiceTest {
                          "used_tools": [{"tool": "get_summary", "from_date": "2026-09-05", "to_date": "2026-12-05"},
                                         {"tool": "get_positions", "from_date": null, "to_date": null}],
                          "verified": true, "refused": false,
-                         "model": "test-model", "verify_problems": []}
+                         "model": "test-model", "verify_problems": [], "answer_source": "LLM"}
                         """, MediaType.APPLICATION_JSON));
 
         AgentDto.Result result = agentService.ask("  최근 3개월 손익은?  ");
@@ -68,6 +68,7 @@ class AgentServiceTest {
         assertThat(result.verified()).isTrue();
         assertThat(result.refused()).isFalse();
         assertThat(result.refuseReason()).isNull();
+        assertThat(result.answerSource()).isEqualTo(AgentDto.AnswerSource.LLM);
         assertThat(result.elapsedMs()).isGreaterThanOrEqualTo(0);
     }
 
@@ -77,7 +78,7 @@ class AgentServiceTest {
                 .andRespond(withSuccess("""
                         {"answer": "투자 판단은 도와드릴 수 없어요.", "used_tools": [],
                          "verified": true, "refused": true, "refuse_reason": "INVESTMENT_ADVICE",
-                         "model": null, "verify_problems": []}
+                         "model": null, "verify_problems": [], "answer_source": "RULE"}
                         """, MediaType.APPLICATION_JSON));
 
         AgentDto.Result result = agentService.ask("지금 팔까?");
@@ -85,6 +86,7 @@ class AgentServiceTest {
         assertThat(result.status()).isEqualTo(AgentDto.Status.OK);
         assertThat(result.refused()).isTrue();
         assertThat(result.refuseReason()).isEqualTo(AgentDto.RefuseReason.INVESTMENT_ADVICE);
+        assertThat(result.answerSource()).isEqualTo(AgentDto.AnswerSource.RULE);   // 코드가 만든 정해진 답
         assertThat(result.usedTools()).isEmpty();
     }
 
@@ -94,13 +96,14 @@ class AgentServiceTest {
                 .andRespond(withSuccess("""
                         {"answer": "매매 기록에 대한 질문만 답할 수 있어요.", "used_tools": [],
                          "verified": true, "refused": true, "refuse_reason": "OUT_OF_SCOPE",
-                         "model": "test-model", "verify_problems": []}
+                         "model": "test-model", "verify_problems": [], "answer_source": "RULE"}
                         """, MediaType.APPLICATION_JSON));
 
         AgentDto.Result result = agentService.ask("오늘 서울 날씨 어때?");
 
         assertThat(result.refused()).isTrue();
         assertThat(result.refuseReason()).isEqualTo(AgentDto.RefuseReason.OUT_OF_SCOPE);
+        assertThat(result.answerSource()).isEqualTo(AgentDto.AnswerSource.RULE);
     }
 
     @Test
@@ -110,7 +113,7 @@ class AgentServiceTest {
                     sleepQuietly(SLOW_RESPONSE_MS);
                     return withSuccess("""
                             {"answer": "답", "used_tools": [], "verified": true, "refused": false,
-                             "model": "test-model", "verify_problems": []}
+                             "model": "test-model", "verify_problems": [], "answer_source": "LLM"}
                             """, MediaType.APPLICATION_JSON).createResponse(request);
                 });
 
@@ -135,6 +138,7 @@ class AgentServiceTest {
         AgentDto.Result result = agentService.ask("최근 3개월 손익은?");
 
         assertThat(result.status()).isEqualTo(AgentDto.Status.UNAVAILABLE);
+        assertThat(result.answerSource()).isNull();   // 답이 없으니 누가 만들었는지도 없음
         assertThat(result.message()).contains("잠시 후 다시 시도");
         assertThat(result.answer()).isNull();
     }

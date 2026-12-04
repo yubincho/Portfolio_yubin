@@ -49,7 +49,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 96개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 102개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -155,6 +155,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - 질문 하나에 LLM 최대 4번, 도구 최대 3번. 기존 `GEMINI_MODELS` 자동 전환·타임아웃 재사용
    - ✅ 추가: 응답 `used_tools`에 도구별 조회 기간(from_date, to_date), Spring 서킷 브레이커, 실패한 Gemini 모델 5분 건너뛰기
    - ✅ 추가: 범위 밖 질문 거절(plan_tools의 `out_of_scope`) + `refuseReason`(INVESTMENT_ADVICE / OUT_OF_SCOPE), Spring 응답에 `elapsedMs`(요청 받은 순간~응답)
+   - ✅ 추가: 응답에 `answerSource`(LLM / RULE). 거절·매도 0건·안전 문구는 RULE → 채팅창에 "정해진 답 (AI 미사용)"
 2. LangSmith 추적 + 평가
    - 질문 12개(요약 3, 코인별 3, 보유 현황 2, 기간 계산 2, 투자 권유 거절 2)
    - 코드 채점 5개(숫자 일치, 손실 부호, 투자 권유 없음, 올바른 도구, 거절 여부) + LLM 채점 1개(이해하기 쉬운지)
