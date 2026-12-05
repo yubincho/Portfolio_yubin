@@ -39,6 +39,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Python 스크립트: `uv run python -m scripts.<파일이름>` (`-m`으로 실행해야 `app` 패키지를 찾아요)
 - 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`)
   → `portfolio2/dashboard/data/dashboard.json`
+- 에이전트 평가 (Spring 켠 상태, FastAPI 불필요, 15~20분): `uv run python -m scripts.evaluate_agent` (`--only verify-on`, `--limit 3`)
+  - 데이터셋에는 질문과 기대 행동만(정답 숫자 없음). 숫자는 채점 때 Spring API에서 받아 비교. 검증 끄기는 스크립트 안에서만(API엔 없음)
+  - 두 실험 모두 성공한 질문끼리만 비교. LLM 실패는 0점이 아니라 "실패"로 따로. 답 원문은 `analysis-service/eval_results/`(gitignore)
 - 채팅 예시 답변 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_agent_examples` → `dashboard/data/agent_examples.json`
   - 질문별로 합쳐 저장: 이번에 성공한 질문만 새 값, 실패한 질문은 기존 값 유지(파일 되돌릴 필요 없음). 예시마다 `savedAt`(받은 시각). 하나도 못 받으면 파일 안 건드림
 - 대시보드 보기: `dashboard` 폴더에서 `python -m http.server 5500` → `http://localhost:5500` (파일을 직접 열면 CORS·fetch가 막혀요)
@@ -51,7 +54,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 109개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 149개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -162,9 +165,11 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - ✅ 추적 연결 (12-05): LangGraph가 `.env`의 `LANGSMITH_*`를 읽어 자동 기록 (프로젝트 `bitanalyzer-agent`).
      서비스 키(`lsv2_sk_`)는 `LANGSMITH_WORKSPACE_ID`도 있어야 해요 (없으면 403으로 조용히 안 들어감).
      서버 켤 때 `app/core/tracing.py`가 설정을 점검해 경고 로그 (키 값은 로그에 안 남김)
-   - 질문 12개(요약 3, 코인별 3, 보유 현황 2, 기간 계산 2, 투자 권유 거절 2)
-   - 코드 채점 5개(숫자 일치, 손실 부호, 투자 권유 없음, 올바른 도구, 거절 여부) + LLM 채점 1개(이해하기 쉬운지)
-   - 숫자 검증 노드 끈 버전 vs 켠 버전 비교 → README 표. 질문 사이에 쉬어 가며 실행
+   - ✅ 평가 (12-05): `scripts/evaluate_agent.py`, 질문 14개(요약 2, 코인별 2, 손실 1, 시간대·요일 2, 매도 0건 1,
+     투자 권유 2, 범위 밖 2, 섞인 1, 애매한 1), 코드 채점 5개 + LLM 채점 1개, `verify-on` vs `verify-off` → README 6번 표
+   - 결과에서 나온 고칠 후보 (사용자가 고칠지 정함, 아직 안 고침):
+     - 섞인 질문("날씨 + 내 수익")을 plan_tools가 실행마다 다르게 판단 (한 번은 답, 한 번은 통째로 거절)
+     - 검증 노드가 이번 14개에서 잡은 문제 0건 → 효과를 보려면 더 어려운 질문(여러 도구, 긴 답) 추가 필요
 3. 주간 리포트 `POST /agent/weekly-report`
    - 지난 7일(매도가 없으면 최근 30일) 매매 습관 분석: 연패 후 과매매, 짧은 보유 후 손절, 특정 시간대 손실 등. 숫자 근거 필수, 투자 권유 금지
    - 지금은 API만. 자동 실행(예약)은 README에 설계만

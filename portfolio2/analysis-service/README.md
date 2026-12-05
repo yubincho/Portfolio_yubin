@@ -13,8 +13,9 @@ POST /review {"from_date": "2026-01-01", "to_date": "2026-06-30"}
 
 ```powershell
 uv run uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-uv run pytest                                       # 단위 테스트 109개 (DB·Gemini·Spring 없이)
+uv run pytest                                       # 단위 테스트 149개 (DB·Gemini·Spring 없이)
 uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프트 v1/v2로 비교
+uv run python -m scripts.evaluate_agent            # LangSmith 평가 verify-on vs verify-off (Spring만 켜면 돼요, 15~20분)
 ```
 
 `.env` (커밋 금지): `.env.example`을 복사해서 채워요. DB 접속 정보, `GEMINI_API_KEY`, `GEMINI_MODELS`, `REVIEW_PROMPT_VERSION`(기본 `review_v2`), `SPRING_BASE_URL`, `INTERNAL_API_TOKEN`

@@ -5,3 +5,5 @@ __pycache__/
 data/
 artifacts/
 *.xlsx
+# 평가 결과 (답 원문에 실제 금액이 있어요)
+eval_results/
