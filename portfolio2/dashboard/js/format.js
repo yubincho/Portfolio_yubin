@@ -150,6 +150,21 @@
     return slices.map((s) => ({ ...s, pct: total ? (s.value / total) * 100 : 0 }));
   }
 
+  /** 도넛 조각 색: 코인 이름 → 고정 색. 표에 없는 새 코인은 extra 색 중 이 차트에서 안 쓴 첫 색.
+   *  "기타"는 others 색. 같은 차트 안에서는 색이 겹치지 않아요 (extra가 모자라면 그때만 다시 써요) */
+  function coinColors(labels, fixed, extra, others) {
+    const used = new Set(labels.filter((l) => fixed[l]).map((l) => fixed[l]));
+    const free = extra.filter((c) => !used.has(c));
+    let next = 0;
+    return labels.map((label) => {
+      if (label === OTHERS_LABEL) return others;
+      if (fixed[label]) return fixed[label];
+      const color = free[next % Math.max(free.length, 1)] || extra[0];
+      next += 1;
+      return color;
+    });
+  }
+
   /** 여러 줄의 손익 합 (차트 합 = 총손익 확인용) */
   function sumPnl(rows) {
     return rows.reduce((sum, r) => sum + Number(r.realizedPnl), 0);
@@ -157,7 +172,7 @@
 
   const api = { MIN_SAMPLE, MINUS, signedWon, compactWon, won, signedPct, pct, tone, isSmallSample, holdText,
                 kstDateTime, coin, quantity, WEEKDAY_LABELS, monthSlots, weekdaySlots, hourSlots, fillSlots,
-                allSmallSample, MAX_PIE_SLICES, OTHERS_LABEL, shareSlices, sumPnl };
+                allSmallSample, MAX_PIE_SLICES, OTHERS_LABEL, shareSlices, coinColors, sumPnl };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BA_FORMAT = api;
 })(typeof window !== "undefined" ? window : globalThis);

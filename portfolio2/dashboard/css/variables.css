@@ -92,6 +92,13 @@
     --chart-usdt: #94E7CE;
     --chart-btc: #D6BBFC;
     --chart-doge: #FFDAAA;
+    --chart-ondo: #64B5F6;
+    /* 고정 색이 없는 새 코인용 (초록·빨강, 위 코인 색과 겹치지 않게) */
+    --chart-extra-1: #A5B4FC;
+    --chart-extra-2: #F0ABFC;
+    --chart-extra-3: #FDE68A;
+    --chart-extra-4: #D4A373;
+    --chart-extra-5: #7C9CBF;
 
     /* 10. 공통 차트 */
     --chart-grid: #E9EEF5;

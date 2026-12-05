@@ -56,7 +56,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `StatsServiceTest` (6개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로, 보유 기간별 칸 이름·매도 기준 승률·합 = 요약 손익)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
 - Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 221개)
-- 대시보드 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js tests/totals.test.js` (숫자 표시·도넛 조각 15개 + data.json 두 기간의 "모든 차트 손익 합 = 총손익"·판 금액 4개. data.json을 다시 만든 뒤에 돌려요)
+- 대시보드 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js tests/totals.test.js` (숫자 표시·도넛 조각·코인 색 16개 + data.json 두 기간의 "모든 차트 손익 합 = 총손익"·판 금액 4개. data.json을 다시 만든 뒤에 돌려요)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -194,7 +194,11 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
      같은 기준을 리뷰 입력(trade_context)·에이전트 도구 글자(views.py)에도 적용. 평균 보유 기간 카드는 그대로 "끝난 투자 기준"
      (예전: 기간 안에 끝난 투자의 '전체' 손익이라 기간 전 매도가 섞였음 → 1년 탭에서 합계 ≠ 총손익)
    - ✅ 도넛 2개 (12-05): 종목별 거래 비중(판 금액 = Spring 그룹 통계의 `sellAmount`, 5조각 넘으면 위 4개 + 기타), 승률 카드 안 이긴/진 매도. 손익은 도넛 금지
-     캡처 `docs/dashboard.png`(최근 1년), `docs/dashboard-all.png`(전체)
+     캡처 `docs/dashboard.png`(최근 1년), `docs/dashboard-all.png`(전체), `docs/dashboard-mobile.png`·`dashboard-mobile-all.png`(390px)
+   - ✅ 새 디자인(12-05 사용자 커밋 8c7bbe0, 배치·메뉴·글꼴은 그대로 둠) 뒤 고친 것 (12-06): 시간대 24시간 모두 보이게(PC 세로, 휴대폰 가로+카드 높이),
+     표본 적음 흐리게+이름 아래 표시 되살림, 이익 초록·손실 빨강 통일(총 손익 카드·승률 도넛·막대·범례, 진한 막대 안 숫자는 진한 글자),
+     도넛 가운데 총 판 금액·코인 색 고정, 표·메뉴 끝 흐림(navigation.js), 범례를 첫 차트 위로
+     - 남은 것(안 고침): 가로 막대 차트(보유 기간·요일)의 음수 숫자가 왼쪽 이름과 겹침, 요일 차트 "표본 적음" 두 줄이 옆 줄과 붙음
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)

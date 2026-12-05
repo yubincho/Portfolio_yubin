@@ -306,9 +306,25 @@ section[aria-labelledby="trades-title"] .expand-trades { font-size:14px; font-we
 @media (hover:hover) { .card:not(.stat:first-child):hover { box-shadow:var(--shadow-card-hover); } }
 .swatch-small { background:var(--chart-low-sample); }
 
-.hour-chart-scroll { max-height:260px; overflow-y:auto; }
-.hour-chart-scroll .chart-box { height:740px; }
-.hour-chart-scroll:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+/* 시간대별: PC는 세로 막대 24칸(다른 차트와 같은 높이), 휴대폰은 가로 막대 24줄이라 카드를 차트 높이만큼 늘려요 */
+@media (max-width:640px) { .hour-chart .chart-box { height:560px; } }
+
+/* 손익 색 규칙: 총 실현 손익 카드도 이익 초록 · 손실 빨강 (카드의 파란 글자보다 우선) */
+.stat:first-child .stat-value.profit { color:var(--profit); }
+.stat:first-child .stat-value.loss { color:var(--loss); }
+
+/* 도넛 가운데 "총 판 금액 ○○원": 금액이 길어도 구멍 안에 들어가게 */
+.share-center strong { font-size:8cqi; white-space:nowrap; }
+
+/* 옆·아래로 더 있다는 힌트: 끝부분을 흐리게 (navigation.js가 남은 쪽에 class를 붙여요) */
+.scroll-hint.more-right { -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image:linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.scroll-hint.more-bottom { -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 48px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 48px), transparent); }
+.scroll-hint.more-right.more-bottom {
+  -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 36px), transparent), linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right, #000 calc(100% - 36px), transparent), linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-composite:intersect;
+}
 
 .holdings { padding:clamp(16px,2vw,26px); border-color:#d6e3f3; font-family:var(--report-font); }
 .holdings .section-title { position:relative; padding-left:30px; margin-bottom:16px; color:#10223e; }
@@ -324,3 +340,7 @@ section[aria-labelledby="trades-title"] .expand-trades { font-size:14px; font-we
 .holdings-notes ul { list-style:disc; margin:0; padding-left:18px; }
 .holdings-notes li::marker { color:#1664ab; }
 .holdings-notes li:empty { display:none; }
+
+/* 범례 색 = 막대 색 (글자 색은 더 진한 --profit / --loss를 그대로 써요) */
+.swatch-profit { background:var(--profit-bar); }
+.swatch-loss { background:var(--loss-bar); }

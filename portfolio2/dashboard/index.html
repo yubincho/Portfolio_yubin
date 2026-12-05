@@ -93,11 +93,16 @@
       <div id="review-body" class="mt-3"></div>
       <p id="review-meta" class="mt-3 text-xs text-[#6b7383]"></p>
     </section>
+    <p class="legend">
+      <span class="legend-item"><i class="swatch swatch-profit"></i>이익 (+)</span>
+      <span class="legend-item"><i class="swatch swatch-loss"></i>손실 (−)</span>
+      <span class="legend-item"><i class="swatch swatch-small"></i>표본 적음 (3회 미만, 흐리게 · 참고만)</span>
+    </p>
     <div class="detail-grid" id="analysis">
       <figure class="card">
         <figcaption class="section-title">종목별 거래 비중 <span class="hint">(판 금액 기준)</span></figcaption>
         <div class="share-wrap">
-          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas><div class="share-center" hidden><span>총 거래금액</span><strong>100%</strong></div></div>
+          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas><div class="share-center" hidden></div></div>
           <ul id="share-legend" class="share-legend" aria-label="종목별 비중"></ul>
         </div>
       </figure>
@@ -121,11 +126,7 @@
         </table>
       </div>
     </section></div>
-<p class="legend">
-      <span class="legend-item"><i class="swatch swatch-profit"></i>이익 (+)</span>
-      <span class="legend-item"><i class="swatch swatch-loss"></i>손실 (−)</span>
-      <span class="legend-item"><i class="swatch swatch-small"></i>표본 적음 (3회 미만, 참고만)</span>
-    </p><section class="additional-grid" aria-label="추가 손익 분석"><figure class="card">
+<section class="additional-grid" aria-label="추가 손익 분석"><figure class="card">
         <figcaption class="section-title">보유 기간별 실현 손익 <span class="hint">(기간 안에 판 매도를 투자의 보유 기간별로 묶음)</span></figcaption>
         <div class="chart-box"><canvas id="chart-hold" role="img" aria-label="보유 기간별 실현 손익 막대 차트"></canvas></div>
       </figure>
@@ -135,7 +136,7 @@
       </figure>
       <figure class="card">
         <figcaption class="section-title">시간대별 실현 손익 <span class="hint">(한국 시간 0~23시, 빈 칸은 매도 없음)</span></figcaption>
-        <div class="hour-chart-scroll" tabindex="0" role="region" aria-label="시간대별 손익 차트, 스크롤하여 24시간 보기"><div class="chart-box"><canvas id="chart-hour" role="img" aria-label="시간대별 실현 손익 막대 차트"></canvas></div></div>
+        <div class="hour-chart"><div class="chart-box"><canvas id="chart-hour" role="img" aria-label="시간대별 실현 손익 막대 차트"></canvas></div></div>
       </figure></section>
     <section aria-labelledby="positions-title" class="card holdings">
       <h2 id="positions-title" class="section-title">보유 중인 코인 <span class="hint">(지금 가격·평가 손익은 데이터에 없어서 보여 주지 않아요)</span></h2>

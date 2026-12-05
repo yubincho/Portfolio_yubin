@@ -99,3 +99,12 @@ test("거래 비중: 5조각이 넘으면 위 4개 + 기타", () => {
   assert.equal(s[4].value, 3);                                   // 2 + 1
   assert.ok(Math.abs(s.reduce((sum, x) => sum + x.pct, 0) - 100) < 1e-9);
 });
+
+test("도넛 색: 코인 이름마다 고정, 새 코인은 안 쓴 색, 기타는 회색", () => {
+  const fixed = { XRP: "x", BTC: "b" };
+  const extra = ["e1", "e2", "x"];   // 고정 색과 같은 extra("x")는 건너뛰어요
+  assert.deepEqual(F.coinColors(["BTC", "XRP", F.OTHERS_LABEL], fixed, extra, "o"), ["b", "x", "o"]);
+  assert.deepEqual(F.coinColors(["XRP", "NEW1", "NEW2"], fixed, extra, "o"), ["x", "e1", "e2"]);
+  // 순서가 바뀌어도 아는 코인의 색은 그대로
+  assert.deepEqual(F.coinColors(["NEW1", "BTC"], fixed, extra, "o"), ["e1", "b"]);
+});

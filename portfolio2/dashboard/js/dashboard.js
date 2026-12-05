@@ -19,12 +19,6 @@
   const STALE_KEPT_AFTER_FAILURE = "KEPT_AFTER_FAILURE";   // export가 새 리뷰를 못 만들어 예전 리뷰를 남긴 경우
   const theme = getComputedStyle(document.documentElement);
   const token = (name) => theme.getPropertyValue("--" + name).trim();
-  function chartGradient(canvas, start, end) {
-    const brush = canvas.getContext("2d").createLinearGradient(0, 0, canvas.clientWidth || 100, 0);
-    brush.addColorStop(0, token(start));
-    brush.addColorStop(1, token(end));
-    return brush;
-  }
   const COLORS = {
     profit: token("profit-bar"),
     loss: token("loss-bar"),
@@ -33,17 +27,29 @@
     text: token("chart-label"),
     insideOnFaded: token("text-body"),
   };
+  const SMALL_ALPHA = "55";   // 표본 적은 막대의 불투명도 (16진수 2자리, 약 33%)
+  const MOBILE_QUERY = window.matchMedia("(max-width: 640px)");   // 휴대폰: 시간대 차트를 가로 막대로
   const VALUE_AXIS_GRACE = "18%";
   const ALWAYS_SHOW_LABELS = 7;         // 요일 7칸처럼 이 수 이하면 이름을 모두 보여 줘요
   const LABEL_GAP = 4;       // 막대 끝과 숫자 사이 간격(px)
-  const VALUE_LABEL_FONT = `700 13px ${token("report-font")}`;
+  const VALUE_LABEL_SIZE = 13;
+  const MIN_ROTATED_LABEL_SIZE = 9;     // 칸이 아주 좁을 때(PC 시간대 24칸) 세워 쓴 숫자의 가장 작은 글자 크기
+  const labelFont = (size) => `700 ${size}px ${token("report-font")}`;
+  const VALUE_LABEL_FONT = labelFont(VALUE_LABEL_SIZE);
+  // 세워 쓴 숫자는 글자 높이가 칸 폭보다 크면 옆 칸 숫자와 겹쳐서, 칸 폭에 맞춰 줄여요
+  const rotatedLabelFont = (slotWidth) =>
+    labelFont(Math.max(MIN_ROTATED_LABEL_SIZE, Math.min(VALUE_LABEL_SIZE, Math.floor(slotWidth) - 1)));
   const ROTATED_ROOM_FACTOR = 1.6;      // 세워 쓴 숫자 자리를 위해 값 축을 넓힐 때의 여유
-  // 거래 비중 도넛 색: 이익·손실 색(초록·빨강)과 헷갈리지 않는 색만 써요
-  const SHARE_COLORS = ["chart-xrp-start", "chart-usdt", "chart-btc", "chart-doge", "primary-light"].map(token);   // 최대 5조각
+  // 거래 비중 도넛 색: 코인 이름 → 색 고정 (이익·손실 색인 초록·빨강과 헷갈리지 않는 색만)
+  const COIN_COLORS = { XRP: token("chart-xrp-start"), USDT: token("chart-usdt"), BTC: token("chart-btc"),
+                        DOGE: token("chart-doge"), ONDO: token("chart-ondo") };
+  // 표에 없는 새 코인은 이 색들 중 이 차트에서 아직 안 쓴 색을 받아요 (같은 차트 안에서 겹치지 않게)
+  const EXTRA_COIN_COLORS = ["chart-extra-1", "chart-extra-2", "chart-extra-3", "chart-extra-4", "chart-extra-5"].map(token);
   const SHARE_OTHERS_COLOR = token("text-secondary");
 
   const $ = (id) => document.getElementById(id);
   let data = null;
+  let currentKey = null;
   const charts = {};
 
   // ---------- 시작 ----------
@@ -87,6 +93,7 @@
 
   function selectPeriod(key) {
     const period = data.periods.find((p) => p.key === key);
+    currentKey = key;
     for (const tab of $("period-tabs").children) {
       tab.setAttribute("aria-selected", String(tab.dataset.key === key));
     }
@@ -184,7 +191,8 @@
     barChart("chart-market", stats.byMarket.map((r) => ({ label: r.label, row: group(r) }))
       .sort((a, b) => b.row.pnl - a.row.pnl), { horizontal: true });
     barChart("chart-weekday", slots(F.weekdaySlots(), stats.byWeekday), { horizontal: true });
-    barChart("chart-hour", slots(F.hourSlots(), stats.byHour), { horizontal: true });
+    // 시간대: PC는 세로 막대 24칸, 휴대폰은 가로 막대 24줄 (카드 높이를 차트에 맞춰서 24시간이 모두 보여요)
+    barChart("chart-hour", slots(F.hourSlots(), stats.byHour), { horizontal: MOBILE_QUERY.matches });
     // 보유 기간별: 기간 안 매도를 그 매도가 속한 투자의 보유 기간으로 묶음 (칸들의 손익 합 = 총손익)
     barChart("chart-hold", stats.byHoldPeriod.map((r) => ({
       label: r.label,
@@ -212,8 +220,10 @@
         : "이 기간에는 매도 기록이 없어요"));
       return;
     }
-    const coinColors = { XRP: SHARE_COLORS[0], USDT: SHARE_COLORS[1], BTC: SHARE_COLORS[2], DOGE: SHARE_COLORS[3] };
-    const colors = slices.map((s, i) => s.label === F.OTHERS_LABEL ? SHARE_OTHERS_COLOR : coinColors[s.label] || SHARE_COLORS[i % SHARE_COLORS.length]);
+    const colors = F.coinColors(slices.map((s) => s.label), COIN_COLORS, EXTRA_COIN_COLORS, SHARE_OTHERS_COLOR);
+    const total = slices.reduce((sum, s) => sum + s.value, 0);
+    const center = box.querySelector(".share-center");
+    center.replaceChildren(make("span", null, "총 판 금액"), make("strong", null, F.won(total)));
 
     charts["chart-share"] = new Chart(canvas, {
       type: "doughnut",
@@ -276,7 +286,7 @@
       type: "doughnut",
       data: {
         labels: ["이익", "손실"],
-        datasets: [{ data: [s.winCount, losses], backgroundColor: [chartGradient(canvas, "win-start", "win-end"), token("win-track")],
+        datasets: [{ data: [s.winCount, losses], backgroundColor: [COLORS.profit, COLORS.loss],
                      borderColor: token("bg-card"), borderWidth: 2 }],
       },
       options: {
@@ -330,7 +340,11 @@
 
     const singleYear = monthly && slots.every(s => s.label.split("년")[0] === slots[0].label.split("년")[0]);
     valueAxis.ticks.maxTicksLimit = 6;
-    labelAxis.ticks.callback = index => singleYear ? slots[index].label.replace(/^.*년\s*/, "") : slots[index].label;
+    labelAxis.ticks.callback = (index) => {
+      const name = singleYear ? slots[index].label.replace(/^.*년\s*/, "") : slots[index].label;
+      // 모든 칸이 표본 적음이면 칸마다 쓰지 않고 제목 옆에 한 번만 (setAllSmallNote)
+      return small(slots[index]) && !allSmall ? [name, SMALL_LABEL] : name;
+    };
     labelAxis.ticks.autoSkipPadding = 3;
 
     charts[canvasId] = new Chart(canvas, {
@@ -339,14 +353,10 @@
         labels: slots.map((s) => (small(s) && !allSmall ? [s.label, SMALL_LABEL] : s.label)),
         datasets: [{
           data: slots.map((s) => (s.row ? Math.round(s.row.pnl) : null)),
-          backgroundColor: slots.map((s) => {
-            if (s.row?.pnl) {
-              if (s.row.pnl > 0) return "#87DEA4";
-              return horizontal ? "#FFB3BA" : "#FF747A";
-            }
-            return color(s);
-          }),
-          borderWidth: 0,
+          // 이익 초록·손실 빨강 (가로·세로 막대 모두 같은 색), 표본 적은 칸은 흐리게 + 테두리
+          backgroundColor: slots.map((s) => color(s) + (small(s) ? SMALL_ALPHA : "")),
+          borderColor: slots.map(color),
+          borderWidth: slots.map((s) => (small(s) ? 1 : 0)),
           borderRadius: 4,
           maxBarThickness: 24,
         }],
@@ -387,10 +397,13 @@
     chart.getDatasetMeta(0).data.forEach((bar, i) => {
       const r = slots[i].row;
       if (!r) return;
+      ctx.font = VALUE_LABEL_FONT;
+      const rotated = ctx.measureText(F.compactWon(r.pnl)).width + LABEL_GAP > slotWidth;
+      if (!rotated) return;
+      ctx.font = rotatedLabelFont(slotWidth);
       const width = ctx.measureText(F.compactWon(r.pnl)).width;
-      const rotated = width + LABEL_GAP > slotWidth;
       const inside = Math.abs(bar.y - bar.base) > width + LABEL_GAP * 2;
-      if (!rotated || inside) return;
+      if (inside) return;
       // 축을 넓히면 1px이 나타내는 값도 커져서, 넉넉하게 더 잡아요
       const need = (width + LABEL_GAP * 2) * unitsPerPx * ROTATED_ROOM_FACTOR;
       if (r.pnl < 0) min = Math.min(min, r.pnl - need);
@@ -448,6 +461,13 @@
     };
   }
 
+  /** 막대 안쪽 숫자 색: 진한 막대(빨강·초록) 위에서는 같은 색 글자가 안 보여서 진한 글자,
+   *  흐린(표본 적음) 막대는 배경이 밝아서 원래 이익·손실 글자색 그대로 */
+  function insideLabelColor(r) {
+    return F.isSmallSample(r.count) ? ({ profit: token("profit-color"), loss: token("loss-color") })[F.tone(r.pnl)] || COLORS.text
+      : token("report-ink");
+  }
+
   /** 막대 끝에 부호가 붙은 손익(+1.2만, −3.4만)을 써 줘요 (색만으로 구분하지 않게).
    *  칸이 좁아 가로로 안 들어가면 세로로 세워 써요 */
   function valueLabels(slots, horizontal) {
@@ -472,7 +492,7 @@
             const room = negative ? bar.x - chart.chartArea.left : chart.chartArea.right - bar.x;
             const need = width + LABEL_GAP * 2;
             const inside = room < need && Math.abs(bar.x - bar.base) > need;   // 짧은 막대는 바깥(여백)에
-            // 흐린(표본 적음) 막대는 배경이 어두워서 밝은 글자, 진한 막대는 어두운 글자
+            if (inside) ctx.fillStyle = insideLabelColor(r);
             ctx.textAlign = negative === inside ? "left" : "right";
             ctx.fillText(text, bar.x + (negative === inside ? LABEL_GAP : -LABEL_GAP), bar.y);
           } else if (width + LABEL_GAP <= slotWidth || (!slots[i - 1]?.row && !slots[i + 1]?.row)) {
@@ -482,7 +502,10 @@
             ctx.fillText(text, x, bar.y + (negative ? 3 : -3));
           } else {
             // 세로로 세워 쓰기: 막대가 숫자보다 길면 막대 안쪽 끝에, 짧으면 막대 바깥(이익 위, 손실 아래)에
-            const inside = Math.abs(bar.y - bar.base) > width + LABEL_GAP * 2;
+            ctx.font = rotatedLabelFont(slotWidth);
+            const rotatedWidth = ctx.measureText(text).width;
+            const inside = Math.abs(bar.y - bar.base) > rotatedWidth + LABEL_GAP * 2;
+            if (inside) ctx.fillStyle = insideLabelColor(r);
             const towardBase = negative ? -LABEL_GAP : LABEL_GAP;
             ctx.save();
             ctx.translate(bar.x, bar.y + (inside ? towardBase : -towardBase));
@@ -491,6 +514,7 @@
             ctx.textBaseline = "middle";
             ctx.fillText(text, 0, 0);
             ctx.restore();
+            ctx.font = VALUE_LABEL_FONT;
           }
         });
         ctx.restore();
@@ -575,5 +599,7 @@
   }
 
   setupChatToggle();
+  // 화면 폭이 휴대폰 ↔ PC로 바뀌면 시간대 차트 방향이 달라서 다시 그려요
+  MOBILE_QUERY.addEventListener("change", () => { if (currentKey) selectPeriod(currentKey); });
   start();
 })();
