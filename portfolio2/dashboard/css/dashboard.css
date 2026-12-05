@@ -110,6 +110,20 @@ body {
 /* 메뉴로 이동할 때 제목이 화면 맨 위에 딱 붙지 않게 */
 .workspace [id] { scroll-margin-top: 20px; }
 
+/* 맨 위 노드 배경: 본문 맨 위 띠에만, 아래로 갈수록 흐려져서 카드 쪽으로 사라져요 */
+.workspace { position: relative; isolation: isolate; }
+.header-nodes {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: var(--node-band-height);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent 100%);
+}
+
 /* 큰 제목 + 오른쪽 위 기간 탭 */
 .overview { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--spacing-grid); padding: 8px 2px 2px; }
 .overview-caption { font-size: 14px; font-weight: 700; color: var(--primary); }

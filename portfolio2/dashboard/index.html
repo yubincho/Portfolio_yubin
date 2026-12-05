@@ -7,9 +7,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 차트 라이브러리는 이것 하나만 (버전 고정) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="css/variables.css?v=32dfc6dad1">
+  <link rel="stylesheet" href="css/variables.css?v=5dd96b8368">
   <link rel="stylesheet" href="css/chat.css?v=db6a616c3f">
-  <link rel="stylesheet" href="css/dashboard.css?v=4dc623fe41">
+  <link rel="stylesheet" href="css/dashboard.css?v=9cdb63af9b">
 </head>
 <body>
   <header class="brand-bar">
@@ -28,6 +28,8 @@
     </div>
   </header>
   <main class="workspace">
+    <!-- 맨 위 노드(점과 선) 배경: 장식이라 화면 읽기 프로그램은 건너뛰어요 (js/header-nodes.js가 그려요) -->
+    <canvas class="header-nodes" aria-hidden="true"></canvas>
     <div id="overview" class="overview">
       <div>
         <p class="overview-caption">개인 암호화폐 거래 분석</p>
@@ -245,6 +247,7 @@
   <script src="js/format.js?v=9568b2f87e"></script>
   <script src="js/dashboard.js?v=2d28fedb80"></script>
   <script src="js/navigation.js?v=a11f09392f"></script>
+  <script src="js/header-nodes.js?v=b4e52176b7"></script>
   <script src="js/chat.js?v=50f6db92bb"></script>
 </body>
 </html>
