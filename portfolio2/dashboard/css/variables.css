@@ -145,6 +145,10 @@
     --chart-extra-4: #D4A373;
     --chart-extra-5: #7C9CBF;
 
+    /* 11-1. 승률 카드 안 작은 도넛 (사용자 시안: 이긴 매도 청록 + 나머지 연회색 바탕 고리) */
+    --winrate-win: #02E2DE;
+    --winrate-rest: #DFE4EB;
+
     /* 12. 공통 차트 */
     --chart-grid: #E6EDF6;
     --chart-label: #7F8DA1;

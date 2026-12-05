@@ -277,7 +277,7 @@
     return `${pct.toFixed(1)}%`;
   }
 
-  /** 승률 카드 안 작은 도넛: 이긴 매도(초록) / 진 매도(빨강) */
+  /** 승률 카드 안 작은 도넛: 이긴 매도(청록) / 나머지(연회색 바탕 고리) — 사용자 시안 색 */
   function winLossDonut(s) {
     const canvas = $("chart-winloss");
     if (charts["chart-winloss"]) charts["chart-winloss"].destroy();
@@ -289,13 +289,13 @@
       type: "doughnut",
       data: {
         labels: ["이익", "손실"],
-        datasets: [{ data: [s.winCount, losses], backgroundColor: [COLORS.profit, COLORS.loss],
-                     borderColor: token("bg-card"), borderWidth: 2 }],
+        datasets: [{ data: [s.winCount, losses], backgroundColor: [token("winrate-win"), token("winrate-rest")],
+                     borderWidth: 0 }],
       },
       options: {
         maintainAspectRatio: false,
         animation: false,
-        cutout: "62%",
+        cutout: "66%",
         plugins: {
           legend: { display: false },
           tooltip: { callbacks: { label: (item) => `${item.label} ${item.raw}번` } },
