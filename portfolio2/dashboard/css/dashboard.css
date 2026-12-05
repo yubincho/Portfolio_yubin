@@ -325,7 +325,19 @@ body {
 .slot-tip[hidden] { display: none; }
 
 /* 종목별 거래 비중 도넛 + 옆 목록 */
-.share-card { display: flex; flex-direction: column; }
+.share-card { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; }
+/* 카드 안 노드 배경: 가장자리에만 보이고, 가운데(도넛 · 목록)는 둥글게 흐려져서 숫자를 가리지 않아요 */
+.share-card .node-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: var(--node-card-opacity);
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 48% 42% at 50% 52%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 48% 42% at 50% 52%, transparent 55%, #000 100%);
+}
 .share-wrap { flex: 1; font-family: var(--report-font); display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: clamp(12px, 2vw, 28px); color: var(--text-primary); }
 .share-card .share-box { position: relative; overflow: hidden;   /* 캔버스 크기가 정사각형 비율을 밀어내지 않게 */
   width: min(100%, 200px); height: auto; aspect-ratio: 1; container-type: inline-size; }

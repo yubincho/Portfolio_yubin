@@ -22,6 +22,7 @@
     --node-dot: rgba(29, 124, 242, 0.5);
     --node-accent: rgba(139, 92, 246, 0.4);
     --node-band-height: 300px;
+    --node-card-opacity: 0.7;   /* 거래 비중 카드 안 노드는 머리 띠보다 더 연하게 */
 
     /* 03. 카드 (흰 반투명 + 흐림) */
     --bg-card: #FFFFFF;                          /* 꽉 찬 흰색: 도넛 조각 사이 선 등 */

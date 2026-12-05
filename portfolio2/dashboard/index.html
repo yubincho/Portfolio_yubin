@@ -7,9 +7,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 차트 라이브러리는 이것 하나만 (버전 고정) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="css/variables.css?v=d441375ef0">
+  <link rel="stylesheet" href="css/variables.css?v=e77d96918c">
   <link rel="stylesheet" href="css/chat.css?v=db6a616c3f">
-  <link rel="stylesheet" href="css/dashboard.css?v=9cdb63af9b">
+  <link rel="stylesheet" href="css/dashboard.css?v=dd54c1add0">
 </head>
 <body>
   <header class="brand-bar">
@@ -28,8 +28,8 @@
     </div>
   </header>
   <main class="workspace">
-    <!-- 맨 위 노드(점과 선) 배경: 장식이라 화면 읽기 프로그램은 건너뛰어요 (js/header-nodes.js가 그려요) -->
-    <canvas class="header-nodes" aria-hidden="true"></canvas>
+    <!-- 맨 위 노드(점과 선) 배경: 장식이라 화면 읽기 프로그램은 건너뛰어요 (js/node-background.js가 그려요) -->
+    <canvas class="header-nodes node-bg" data-layout="header" aria-hidden="true"></canvas>
     <div id="overview" class="overview">
       <div>
         <p class="overview-caption">개인 암호화폐 거래 분석</p>
@@ -133,6 +133,7 @@
         <p id="review-meta" class="review-meta"></p>
       </section>
       <figure class="card share-card">
+        <canvas class="node-bg" data-layout="card" aria-hidden="true"></canvas>
         <figcaption class="section-title">종목별 거래 비중 <span class="hint">(판 금액 기준)</span></figcaption>
         <div class="share-wrap">
           <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas><div class="share-center" hidden></div></div>
@@ -247,7 +248,7 @@
   <script src="js/format.js?v=9568b2f87e"></script>
   <script src="js/dashboard.js?v=49bd60d241"></script>
   <script src="js/navigation.js?v=a11f09392f"></script>
-  <script src="js/header-nodes.js?v=8d34334b51"></script>
+  <script src="js/node-background.js?v=4c142131d8"></script>
   <script src="js/chat.js?v=50f6db92bb"></script>
 </body>
 </html>
