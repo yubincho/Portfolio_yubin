@@ -1,11 +1,29 @@
-const sectionLinks = document.querySelectorAll(".brand-inner nav a");
-function syncNavigation() {
-  const current = location.hash || "#overview";
-  for (const link of sectionLinks) {
-    if (link.hash === current) link.setAttribute("aria-current", "location");
+/* 메뉴: 누르면 그 섹션으로 부드럽게 스크롤(CSS scroll-behavior), 스크롤하면 지금 보는 섹션 메뉴에 표시 */
+const sectionLinks = [...document.querySelectorAll(".brand-inner nav a")];
+const sections = sectionLinks.map((link) => document.querySelector(link.hash));
+const ACTIVE_LINE_PX = 140;     // 섹션 제목이 화면 위에서 이만큼 안으로 들어오면 "지금 보는 섹션"
+const PAGE_END_TOLERANCE = 4;   // 맨 아래까지 내리면 마지막 메뉴(짧은 섹션도 표시되게)
+
+function setCurrent(index) {
+  sectionLinks.forEach((link, i) => {
+    if (i === index) link.setAttribute("aria-current", "location");
     else link.removeAttribute("aria-current");
-  }
+  });
 }
+function syncNavigation() {
+  const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - PAGE_END_TOLERANCE;
+  if (atBottom) return setCurrent(sections.length - 1);
+  let current = 0;
+  sections.forEach((section, i) => {
+    if (section && section.getBoundingClientRect().top <= ACTIVE_LINE_PX) current = i;
+  });
+  setCurrent(current);
+}
+let navFrame = 0;
+window.addEventListener("scroll", () => {
+  cancelAnimationFrame(navFrame);
+  navFrame = requestAnimationFrame(syncNavigation);   // 스크롤 한 번에 여러 번 계산하지 않게
+}, { passive: true });
 window.addEventListener("hashchange", syncNavigation);
 syncNavigation();
 

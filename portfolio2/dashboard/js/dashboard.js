@@ -148,7 +148,7 @@
     if (!review || review.status !== "OK" || !review.review) {
       // 정적 화면이라 "잠시 후 다시 시도"는 맞지 않아요. 서버가 준 실시간 안내 문구(message)는 쓰지 않아요
       const reason = review && review.status === "NO_TRADES" ? NO_TRADES_REVIEW_TEXT : NO_REVIEW_TEXT;
-      body.appendChild(make("p", "text-sm text-[#64748B]", reason));
+      body.appendChild(make("p", "review-empty", reason));
       $("review-meta").textContent = "";
       return;
     }
