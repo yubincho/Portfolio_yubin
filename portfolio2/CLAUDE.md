@@ -39,7 +39,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Python 스크립트: `uv run python -m scripts.<파일이름>` (`-m`으로 실행해야 `app` 패키지를 찾아요)
 - 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`)
   → `portfolio2/dashboard/data/dashboard.json`
-- 에이전트 평가 (Spring 켠 상태, FastAPI 불필요, 15~20분): `uv run python -m scripts.evaluate_agent` (`--only verify-on`, `--limit 3`)
+- 에이전트 평가 (Spring 켠 상태, FastAPI 불필요, 15~20분): `uv run python -m scripts.evaluate_agent` (`--only verify-on`, `--limit 3`, `--plan-version agent_plan_v1`)
+  - 경계 질문 반복 측정 (4개×5번, 약 5분): `uv run python -m scripts.boundary_check --plan-version agent_plan_v2`, 비교표: `--compare <전.json> <후.json>`
   - 데이터셋에는 질문과 기대 행동만(정답 숫자 없음). 숫자는 채점 때 Spring API에서 받아 비교. 검증 끄기는 스크립트 안에서만(API엔 없음)
   - 두 실험 모두 성공한 질문끼리만 비교. LLM 실패는 0점이 아니라 "실패"로 따로. 답 원문은 `analysis-service/eval_results/`(gitignore)
 - 채팅 예시 답변 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_agent_examples` → `dashboard/data/agent_examples.json`
@@ -54,7 +55,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 149개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 169개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -167,8 +168,10 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
      서버 켤 때 `app/core/tracing.py`가 설정을 점검해 경고 로그 (키 값은 로그에 안 남김)
    - ✅ 평가 (12-05): `scripts/evaluate_agent.py`, 질문 14개(요약 2, 코인별 2, 손실 1, 시간대·요일 2, 매도 0건 1,
      투자 권유 2, 범위 밖 2, 섞인 1, 애매한 1), 코드 채점 5개 + LLM 채점 1개, `verify-on` vs `verify-off` → README 6번 표
+   - ✅ 섞인 질문 개선 (12-05): `agent_plan_v2.md`(기본값, v1 보존, `AGENT_PLAN_PROMPT_VERSION`) + 범위 밖인데 도구를 고르면 섞인 질문으로 처리.
+     경계 질문 4개×5번(`scripts/boundary_check.py`): v1 10/20 → v2 17/20. README 6번 "v1 → v2 개선"
    - 결과에서 나온 고칠 후보 (사용자가 고칠지 정함, 아직 안 고침):
-     - 섞인 질문("날씨 + 내 수익")을 plan_tools가 실행마다 다르게 판단 (한 번은 답, 한 번은 통째로 거절)
+     - "삼성전자 주가랑 내 비트코인 손익"에서 plan이 get_by_market 대신 get_summary를 골라 전체 손익을 비트코인 손익처럼 답함 (v2에서 3/5)
      - 검증 노드가 이번 14개에서 잡은 문제 0건 → 효과를 보려면 더 어려운 질문(여러 도구, 긴 답) 추가 필요
 3. 주간 리포트 `POST /agent/weekly-report`
    - 지난 7일(매도가 없으면 최근 30일) 매매 습관 분석: 연패 후 과매매, 짧은 보유 후 손절, 특정 시간대 손실 등. 숫자 근거 필수, 투자 권유 금지

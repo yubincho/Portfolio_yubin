@@ -33,6 +33,7 @@ from app.agent import no_sells
 from app.agent.guard import out_of_scope_answer, refusal_answer, should_refuse
 from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, ToolOutput, run_tool, takes_period
 from app.agent.verify import verify_answer
+from app.core.config import AGENT_PLAN_PROMPT_VERSION
 from app.core.llm import LlmUnavailableError, generate_structured, remaining_seconds
 from app.schemas.agent import AgentAnswer, AskResponse, ToolPlan, UsedTool
 
@@ -41,7 +42,15 @@ log = logging.getLogger(__name__)
 KST = ZoneInfo("Asia/Seoul")
 WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"]
 PROMPT_DIR = Path(__file__).parent.parent / "prompts"
-PLAN_PROMPT = (PROMPT_DIR / "agent_plan_v1.md").read_text(encoding="utf-8")
+
+
+def load_plan_prompt(version: str) -> str:
+    """도구 고르기 프롬프트 (app/prompts/<버전>.md). 버전 이름이 틀리면 바로 알려 줘요"""
+    path = PROMPT_DIR / f"{version}.md"
+    if not path.exists():
+        raise RuntimeError(f"프롬프트 파일이 없어요: {path} (.env의 AGENT_PLAN_PROMPT_VERSION 확인)")
+    return path.read_text(encoding="utf-8")
+
 ANSWER_PROMPT = (PROMPT_DIR / "agent_answer_v1.md").read_text(encoding="utf-8")
 
 MAX_LLM_CALLS = 4
@@ -101,8 +110,11 @@ def _used_tool(result: dict, today: date) -> UsedTool:
 
 
 class TradeJournalAgent:
-    def __init__(self, llm: LlmFn = generate_structured, tool: ToolFn = run_tool):
+    def __init__(self, llm: LlmFn = generate_structured, tool: ToolFn = run_tool,
+                 plan_prompt_version: str = AGENT_PLAN_PROMPT_VERSION):
         self._llm = llm
+        self.plan_prompt_version = plan_prompt_version
+        self._plan_prompt = load_plan_prompt(plan_prompt_version)   # 서버 켤 때 읽어서 틀린 이름을 일찍 알아요
         self._tool = tool
         self._graph = self._build()
 
@@ -180,12 +192,19 @@ class TradeJournalAgent:
 
     @staticmethod
     def _after_plan(s: AgentState) -> str:
+        """범위 밖이면서 도구도 골랐으면 섞인 질문("날씨 어때? 그리고 내 수익은?")으로 보고 도구를 불러요.
+        도구를 골랐다는 건 질문에서 매매 기록 부분을 찾았다는 뜻이라, true/false 한 칸보다 더 구체적인 신호예요.
+        (plan v2 규칙: 매매 기록 부분이 조금이라도 있으면 out_of_scope=false) 범위 밖 부분은 답 쓰기에서 "모른다"고 짧게 말해요."""
         if s.get("unavailable"):
             return END
-        return "refuse_out_of_scope" if s.get("out_of_scope") else "run_tools"
+        if s.get("out_of_scope") and not s.get("plan"):
+            return "refuse_out_of_scope"
+        if s.get("out_of_scope"):
+            log.info("범위 밖이라면서 도구 %d개를 골라서 섞인 질문으로 처리해요", len(s["plan"]))
+        return "run_tools"
 
     def _plan_tools(self, s: AgentState) -> dict:
-        prompt = PLAN_PROMPT.format(today=s["today"].isoformat(), weekday=WEEKDAYS[s["today"].weekday()],
+        prompt = self._plan_prompt.format(today=s["today"].isoformat(), weekday=WEEKDAYS[s["today"].weekday()],
                                     question=s["question"], tools=TOOL_DESCRIPTIONS, max_calls=MAX_TOOL_CALLS)
         try:
             plan, model, calls = self._call_llm(s, prompt, ToolPlan)

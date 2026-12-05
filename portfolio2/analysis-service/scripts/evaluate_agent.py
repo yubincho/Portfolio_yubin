@@ -5,6 +5,7 @@ LangSmith로 매매 일지 Q&A 에이전트 평가하기
   uv run python -m scripts.evaluate_agent                 # verify-on, verify-off 둘 다
   uv run python -m scripts.evaluate_agent --only verify-on
   uv run python -m scripts.evaluate_agent --limit 3       # 앞 3개 질문만 (빠른 확인용)
+  uv run python -m scripts.evaluate_agent --plan-version agent_plan_v1   # 예전 도구 고르기 프롬프트로
 
 무엇을 하나요
   1. 데이터셋(질문 14개 + 기대하는 행동)을 LangSmith에 올려요. 내용이 바뀌면 이름 끝의 해시가 바뀌어 새로 만들어요.
@@ -610,6 +611,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="LangSmith 에이전트 평가 (verify-on vs verify-off)")
     parser.add_argument("--only", choices=list(EXPERIMENTS), help="실험 하나만")
     parser.add_argument("--limit", type=int, help="앞에서부터 이 개수의 질문만")
+    parser.add_argument("--plan-version", help="도구 고르기 프롬프트 버전 (예: agent_plan_v1). 비우면 .env 설정")
     args = parser.parse_args()
 
     _check_ready()
@@ -619,7 +621,9 @@ def main() -> None:
 
     client = Client()
     data = _ensure_dataset(client, args.limit)
-    agent = TradeJournalAgent()
+    agent = TradeJournalAgent(**({"plan_prompt_version": args.plan_version} if args.plan_version else {}))
+    plan_tag = agent.plan_prompt_version.replace("agent_plan_", "plan-")      # 실험 이름에 붙여 구분해요
+    print(f"도구 고르기 프롬프트: {agent.plan_prompt_version}")
     pacer = Pacer()
     truth = TruthSource()
     evaluators = make_evaluators(truth, generate_structured, pacer)
@@ -635,9 +639,10 @@ def main() -> None:
             return run_agent(inputs["question"], _verify,
                              lambda q, v: agent.ask(q, AGENT_DEFAULT_USER_ID, verify_enabled=v), pacer)
 
-        results = evaluate(target, data=data, evaluators=evaluators, experiment_prefix=name,
+        results = evaluate(target, data=data, evaluators=evaluators, experiment_prefix=f"{name}-{plan_tag}",
                            max_concurrency=0, client=client,
-                           metadata={"verify_enabled": verify_enabled, "dataset": data})
+                           metadata={"verify_enabled": verify_enabled, "dataset": data,
+                                     "plan_prompt_version": agent.plan_prompt_version})
         rows = rows_from_results(results)
         summaries[name], all_rows[name] = summarize(rows), rows
         print(f"  LangSmith 실험: {results.experiment_name}")
@@ -645,7 +650,8 @@ def main() -> None:
     RESULTS_DIR.mkdir(exist_ok=True)
     stamp = datetime.now(KST).strftime("%Y%m%d-%H%M%S")
     out = RESULTS_DIR / f"eval-{stamp}.json"
-    out.write_text(json.dumps({"dataset": data, "summaries": summaries, "rows": all_rows},
+    out.write_text(json.dumps({"dataset": data, "plan_prompt_version": agent.plan_prompt_version,
+                               "summaries": summaries, "rows": all_rows},
                               ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
     print("\n===== 결과 (README용, 금액 없음) =====")

@@ -37,6 +37,9 @@ GEMINI_MODELS = [
 REVIEW_PROMPT_VERSION = os.getenv("REVIEW_PROMPT_VERSION", "review_v2").strip()
 
 # ----- 에이전트 -----
+# 도구 고르기(plan_tools) 프롬프트 버전 (app/prompts/<버전>.md). 예전 버전과 비교하려면 .env에서 바꿔요.
+# v2: 질문에 매매 기록 부분이 조금이라도 있으면 범위 밖으로 거절하지 않아요 (섞인 질문)
+AGENT_PLAN_PROMPT_VERSION = os.getenv("AGENT_PLAN_PROMPT_VERSION", "agent_plan_v2").strip()
 # 도구가 부를 Spring 주소
 SPRING_BASE_URL = os.getenv("SPRING_BASE_URL", "http://localhost:8081").rstrip("/")
 # FastAPI → Spring 내부 호출 비밀 토큰. Spring의 agent.internal-token과 같은 값이어야

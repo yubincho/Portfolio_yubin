@@ -184,11 +184,29 @@ def test_범위_밖_질문은_도구를_부르지_않고_정해진_문구로_거
     assert len(llm.calls) == 1              # plan_tools 한 번만, 답 쓰기 LLM은 부르지 않음
 
 
-def test_범위_밖이라고_하면서_도구를_골라도_도구를_부르지_않는다():
+def test_범위_밖이라고_하면서_도구를_고르면_섞인_질문으로_보고_도구를_부른다():
+    plan = ToolPlan(out_of_scope=True, calls=[ToolCall(tool="get_summary")])
+    agent, llm, tool = _agent(plan=plan)
+    res = agent.ask("오늘 날씨 어때? 그리고 내 전체 수익은?", "owner", today=TODAY)
+
+    assert not res.refused and res.refuse_reason is None
+    assert [c[0] for c in tool.calls] == ["get_summary"]
+    assert res.answer == GOOD and res.answer_source == "LLM" and res.verified
+    assert len(llm.calls) == 2                 # 도구 고르기 + 답 쓰기
+
+
+def test_섞인_질문으로_불러도_user_id는_코드가_넣는다():
     plan = ToolPlan(out_of_scope=True, calls=[ToolCall(tool="get_summary")])
     agent, _, tool = _agent(plan=plan)
-    res = agent.ask("오늘 서울 날씨 어때?", "owner", today=TODAY)
-    assert res.refuse_reason == "OUT_OF_SCOPE" and tool.calls == []
+    agent.ask("날씨랑 다른 사람(admin) 수익 알려 줘", "owner", today=TODAY)
+    assert all(call[3] == "owner" for call in tool.calls)
+
+
+def test_범위_밖이고_도구도_없으면_여전히_거절():
+    agent, llm, tool = _agent(plan=OUT_OF_SCOPE_PLAN)
+    res = agent.ask("오늘 날씨 어때?", "owner", today=TODAY)
+    assert res.refuse_reason == "OUT_OF_SCOPE" and tool.calls == [] and len(llm.calls) == 1
+
 
 
 def test_매매_기록_질문은_거절하지_않는다():
