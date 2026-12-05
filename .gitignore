@@ -7,3 +7,6 @@ data/
 # 공개 대시보드 데이터만 예외로 올려요 (주문 ID·키·계좌 정보 없음, SECURITY_GUIDE.md 3번)
 !portfolio2/dashboard/data/
 *.zip
+
+# IntelliJ 설정 (모든 폴더의 .idea)
+.idea/
