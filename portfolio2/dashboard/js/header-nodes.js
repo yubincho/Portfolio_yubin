@@ -2,7 +2,7 @@
  * 맨 위 머리 영역의 노드(점과 선) 배경 — 장식용, 움직이지 않는 그림
  *
  * - 이미지 파일 대신 캔버스에 직접 그려요 (가볍고, 화면 크기가 바뀌어도 선명하고, 색은 variables.css 변수)
- * - 점은 흐르는 물결 모양을 따라 놓이고, 가까운 점끼리 선으로 이어요
+ * - 점은 흐르는 물결 모양을 따라 놓이고, 가까운 점끼리 선으로 이어요 (점 뒤 빛 번짐 없이 점과 선만)
  * - 제목이 있는 왼쪽은 점을 적게, 오른쪽은 많게 → 글자가 잘 읽혀요
  * - 같은 "씨앗(seed)"으로 만들어서 새로 고쳐도 늘 같은 모양이에요
  */
@@ -16,7 +16,6 @@
   const POINTS_PER_100PX = 7;       // 폭 100px마다 점 개수 (점이 놓이는 오른쪽 부분 기준)
   const LINK_DISTANCE = 115;        // 이 거리(px) 안의 점끼리 선으로 이어요
   const MAX_LINKS_PER_POINT = 4;    // 선이 너무 빽빽하지 않게
-  const GLOW_EVERY = 7;             // 이 개수마다 하나는 크게 빛나는 점
   const CLEAR_LEFT = 0.3;           // 왼쪽 30%(제목·부제목 자리)는 비워 둬요
   const FADE_IN = 0.2;              // 그 뒤 20% 동안 점이 점점 많아져요
   const BANDS = [0.2, 0.38];        // 점이 모이는 물결 높이 (띠 높이 대비) — 요약 카드보다 위쪽
@@ -28,7 +27,6 @@
   const COLORS = {
     line: token("node-line"),
     dot: token("node-dot"),
-    glow: token("node-glow"),
     accent: token("node-accent"),
   };
 
@@ -54,8 +52,7 @@
       if (rand() > density) continue;
       const band = BANDS[rand() < 0.5 ? 0 : 1];
       const y = waveY(x, width, height, band) + (rand() - 0.5) * height * 0.16;
-      points.push({ x, y, size: 1 + rand() * 1.6, glow: points.length % GLOW_EVERY === 0,
-                    accent: rand() < 0.12 });
+      points.push({ x, y, size: 1 + rand() * 1.6, accent: rand() < 0.12 });
     }
     return points;
   }
@@ -121,20 +118,9 @@
       }
     });
 
-    // 점: 일부는 은은하게 빛나요
+    // 점: 작은 동그라미만 (뒤에 빛 번짐 없음)
+    ctx.globalAlpha = 1;
     for (const p of points) {
-      if (p.glow) {
-        const radius = p.size * 7;
-        const halo = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, radius);
-        halo.addColorStop(0, p.accent ? COLORS.accent : COLORS.glow);
-        halo.addColorStop(1, "transparent");
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
       ctx.fillStyle = p.accent ? COLORS.accent : COLORS.dot;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);

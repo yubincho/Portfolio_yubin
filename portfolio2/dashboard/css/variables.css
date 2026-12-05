@@ -20,7 +20,6 @@
     /* 02-1. 맨 위 노드 배경 (연하게: 글자보다 눈에 띄지 않게) */
     --node-line: rgba(29, 124, 242, 0.22);
     --node-dot: rgba(29, 124, 242, 0.5);
-    --node-glow: rgba(56, 189, 248, 0.45);
     --node-accent: rgba(139, 92, 246, 0.4);
     --node-band-height: 300px;
 
