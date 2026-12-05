@@ -127,11 +127,8 @@
     pnlSparkline(stats);
 
     setValue("stat-win", s.sellCount ? F.pct(s.winRatePct) : "없음");
-    // 카드가 좁으면 "/" 뒤에서만 줄을 바꿔요 ("전체 / 11회"처럼 갈라지지 않게)
-    $("stat-win-sub").replaceChildren(
-      make("span", "nowrap", `(이익 ${s.winCount}회 /`), " ",
-      make("span", "nowrap", `전체 ${s.sellCount}회)`),
-      F.isSmallSample(s.sellCount) ? ` · ${SMALL_LABEL}` : "");
+    $("stat-win-sub").textContent = `(이익 ${s.winCount}회 / 전체 ${s.sellCount}회)` +
+      (F.isSmallSample(s.sellCount) ? ` · ${SMALL_LABEL}` : "");
     winLossDonut(s);
 
     // 한 달 평균 = 매도 횟수 ÷ 기간의 달 수 (기간 첫 달 ~ 끝 달)

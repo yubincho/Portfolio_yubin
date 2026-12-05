@@ -172,10 +172,12 @@ body {
 .loss-card .spark-fill { fill: var(--loss-pill); }
 
 /* 승률 고리 · 오른쪽 아이콘 */
-.stat-with-donut { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.stat-with-donut > div:first-child { align-self: flex-start; }
-.nowrap { white-space: nowrap; }
-.mini-donut { position: relative; flex: none; width: 92px; height: 92px; }
+/* 고리는 오른쪽 세로 가운데에 띄워 두고, 숫자 줄만 고리 자리를 비워요.
+ * 그래서 아래 회색 설명은 카드 폭을 다 써서 한 줄로 보여요 (시안처럼) */
+.stat-with-donut { --ring: 92px; }
+.stat-with-donut .stat-value { padding-right: calc(var(--ring) + 12px); }
+.stat-with-donut .stat-sub { white-space: nowrap; }
+.mini-donut { position: absolute; right: 22px; top: 50%; width: var(--ring); height: var(--ring); transform: translateY(-50%); }
 .mini-donut-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
 /* 아이콘은 숫자 줄 오른쪽(시안 위치). 숫자만 아이콘 자리를 비워서 제목·설명은 카드 폭을 다 써요 */
 .stat-with-icon .stat-value { padding-right: 52px; }
@@ -384,7 +386,7 @@ body {
 /* ---------- 화면 폭별 ---------- */
 /* 요약 카드가 좁을 때(4칸 그대로): 승률 고리는 시안처럼 오른쪽 세로 가운데에 두고 크기만 줄여요 */
 @media (max-width: 1400px) {
-  .mini-donut { width: 76px; height: 76px; }   /* 위치는 그대로(오른쪽 세로 가운데), 크기만 조금 줄여요 */
+  .stat-with-donut { --ring: 72px; }   /* 위치는 그대로(오른쪽 세로 가운데), 크기만 줄여서 설명 한 줄과 안 겹치게 */
   .mini-donut-center { font-size: 12px; }
 }
 /* 좁아지면: 최근 매도 표 먼저 한 줄 전체로 → 요약 카드 2개씩 → AI 리뷰와 비중을 위아래로 */
@@ -428,7 +430,7 @@ body {
   .table-card { padding: 16px 0 6px; }
   .stat { min-height: 0; }
   .stat-value { margin-top: 12px; font-size: 30px; }
-  .mini-donut { width: 76px; height: 76px; }
+  .stat-with-donut { --ring: 76px; }
   .chart-box { height: 240px; }
   .review-top { grid-template-columns: 72px minmax(0, 1fr); }
   .review-robot { width: 72px; }
