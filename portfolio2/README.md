@@ -3,7 +3,14 @@
 빗썸 거래 기록을 자동으로 모아 **평균 단가 방식으로 손익을 계산**하고, 통계 API와 **LLM 매매 리뷰·Q&A 에이전트**를 대시보드로 보여 주는 프로젝트예요.
 
 - 대시보드: `TODO(일요일)` 배포 후 링크 (GitHub Pages)
-- 화면 캡처: `TODO` (금액 부분은 가려서 올려요)
+- 화면 캡처 (실제 금액 공개는 2026-12-04 결정. 주문 ID·키·계좌 정보는 화면에 없어요)
+
+| 통계 화면 (`data/dashboard.json`만 읽어서 서버가 꺼져 있어도 보여요) | AI 채팅 (오른쪽 아래 버튼으로 열고 닫음) |
+|---|---|
+| <img src="docs/dashboard.png" alt="통계 화면: 요약 카드, AI 리뷰, 월별·종목별·보유 기간별·요일별·시간대별 손익 차트, 최근 매도와 보유 코인 표" width="420"> | <img src="docs/chat.png" alt="AI 채팅: 최근 1년 코인별 손익 질문과 숫자 검증을 통과한 답" width="420"> |
+
+- 손익은 이익 초록·손실 빨강에 **+/− 부호도 같이** 써요 (색만으로 구분하지 않게). 3회 미만인 칸은 흐리게 하고 "표본 적음"을 붙여요 (리뷰 프롬프트와 같은 기준).
+- data.json에 없는 값은 만들지 않아요: 보유 코인의 지금 가격·평가 손익은 없어서 보여 주지 않고, 요일·시간대는 매도가 있던 칸만 그려요.
 
 <br>
 
@@ -297,6 +304,7 @@ cd analysis-service; uv run python -m scripts.export_agent_examples
 
 # 4) 대시보드 보기 → http://localhost:5500
 cd dashboard; python -m http.server 5500
+node --test tests/format.test.js   # 숫자 표시 규칙 테스트 (dashboard 폴더에서)
 ```
 
 테스트 (DB·Gemini 없이 실행):

@@ -1,0 +1,54 @@
+// 숫자·날짜 표시 규칙 테스트 (가짜 숫자). 실행: dashboard 폴더에서 node --test tests
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const F = require("../js/format.js");
+
+const M = F.MINUS;
+
+test("손익에는 항상 부호가 붙는다", () => {
+  assert.equal(F.signedWon(12345.4), "+12,345원");
+  assert.equal(F.signedWon(-12345.6), `${M}12,346원`);
+  assert.equal(F.signedWon(0), "0원");
+  assert.equal(F.signedWon(-0.4), "0원");          // 반올림해서 0이면 부호 없음
+});
+
+test("수익률 부호와 소수 둘째 자리", () => {
+  assert.equal(F.signedPct(3.256), "+3.26%");
+  assert.equal(F.signedPct(-0.5), `${M}0.5%`);
+  assert.equal(F.signedPct(null), "없음");
+});
+
+test("차트용 짧은 숫자도 부호가 붙는다", () => {
+  assert.equal(F.compactWon(950), "+950");
+  assert.equal(F.compactWon(-12345), `${M}1.2만`);
+  assert.equal(F.compactWon(234567890), "+2.3억");
+});
+
+test("색 이름: 이익 초록, 손실 빨강, 0", () => {
+  assert.equal(F.tone(10), "profit");
+  assert.equal(F.tone(-10), "loss");
+  assert.equal(F.tone(0.2), "flat");
+});
+
+test("표본 적음은 3회 미만 (리뷰 프롬프트 기준과 같음)", () => {
+  assert.equal(F.MIN_SAMPLE, 3);
+  assert.equal(F.isSmallSample(2), true);
+  assert.equal(F.isSmallSample(3), false);
+});
+
+test("보유 기간: 하루 미만은 시간, 넘으면 일", () => {
+  assert.equal(F.holdText(5.5), "5.5시간");
+  assert.equal(F.holdText(48), "2일");
+  assert.equal(F.holdText(null), "없음");
+});
+
+test("시각은 한국 시간으로", () => {
+  assert.equal(F.kstDateTime("2026-01-30T05:05:00Z"), "2026-01-30 14:05");
+  assert.equal(F.kstDateTime(null), "없음");
+});
+
+test("코인 이름과 수량", () => {
+  assert.equal(F.coin("KRW-XRP"), "XRP");
+  assert.equal(F.quantity(6.0), "6");
+  assert.equal(F.quantity(0.123456789), "0.12345679");
+});

@@ -15,4 +15,6 @@ window.BITANALYZER_CONFIG = Object.freeze({
   ASK_ABORT_MS: 120000,
 
   EXAMPLES_URL: "data/agent_examples.json",
+  // 통계 화면 데이터 (서버를 부르지 않고 이 파일만 읽어요)
+  DASHBOARD_URL: "data/dashboard.json",
 });

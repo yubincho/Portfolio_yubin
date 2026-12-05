@@ -1,0 +1,100 @@
+/*
+ * 숫자·날짜 표시 규칙 (화면 어디서나 같은 모양으로 보이게 한 곳에 모아요)
+ *
+ * - 손익·수익률에는 항상 부호를 붙여요: +12,345원 / −12,345원 / 0원
+ *   (색만으로 이익·손실을 구분하면 색을 구분하기 어려운 사람은 알 수 없어서요)
+ * - 표본이 적은 칸: 횟수가 MIN_SAMPLE보다 적으면 "표본 적음" (리뷰 프롬프트의 기준 3회와 같아요)
+ *
+ * 브라우저에서는 window.BA_FORMAT, node 테스트에서는 require로 써요.
+ */
+(function (root) {
+  "use strict";
+
+  const MIN_SAMPLE = 3;
+  const MINUS = "−";   // 하이픈(-)보다 잘 보이는 빼기 기호 (−)
+  const HOURS_PER_DAY = 24;
+
+  function sign(value) {
+    if (value > 0) return "+";
+    if (value < 0) return MINUS;
+    return "";
+  }
+
+  /** 원 단위 손익: 소수는 반올림  예) +12,345원, −1,234원 */
+  function signedWon(value) {
+    const won = Math.round(Number(value));
+    return sign(won) + Math.abs(won).toLocaleString("ko-KR") + "원";
+  }
+
+  /** 차트 눈금·막대 위 숫자처럼 좁은 곳: +1.2만, −3.4억, +950 (원 단위) */
+  function compactWon(value) {
+    const won = Math.round(Number(value));
+    const abs = Math.abs(won);
+    const fmt = (n) => n.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
+    let text = abs.toLocaleString("ko-KR");
+    if (abs >= 1e8) text = fmt(abs / 1e8) + "억";
+    else if (abs >= 1e4) text = fmt(abs / 1e4) + "만";
+    return sign(won) + text;
+  }
+
+  /** 부호 없는 금액 (수수료, 가격)  예) 1,234.5원 */
+  function won(value, digits = 0) {
+    return Number(value).toLocaleString("ko-KR", { maximumFractionDigits: digits }) + "원";
+  }
+
+  /** 수익률: 소수 둘째 자리  예) +3.25%, −0.5% */
+  function signedPct(value) {
+    if (value === null || value === undefined) return "없음";
+    const rounded = Math.round(Number(value) * 100) / 100;
+    return sign(rounded) + Math.abs(rounded).toLocaleString("ko-KR", { maximumFractionDigits: 2 }) + "%";
+  }
+
+  /** 승률 (부호 없음)  예) 45.5% */
+  function pct(value) {
+    return Number(value).toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "%";
+  }
+
+  /** 손익 색 이름: 이익 profit, 손실 loss, 0 flat */
+  function tone(value) {
+    const won = Math.round(Number(value));
+    return won > 0 ? "profit" : won < 0 ? "loss" : "flat";
+  }
+
+  function isSmallSample(count) {
+    return Number(count) < MIN_SAMPLE;
+  }
+
+  /** 평균 보유 시간(시간) → 하루 미만이면 "5.5시간", 넘으면 "3.2일" */
+  function holdText(hours) {
+    if (hours === null || hours === undefined) return "없음";
+    const h = Number(hours);
+    if (h < HOURS_PER_DAY) return h.toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "시간";
+    return (h / HOURS_PER_DAY).toLocaleString("ko-KR", { maximumFractionDigits: 1 }) + "일";
+  }
+
+  /** ISO 시각 → 한국 시간 "2026-01-30 14:05" */
+  function kstDateTime(iso) {
+    if (!iso) return "없음";
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(new Date(iso));
+    const get = (type) => parts.find((p) => p.type === type).value;
+    return `${get("year")}-${get("month")}-${get("day")} ${get("hour")}:${get("minute")}`;
+  }
+
+  /** KRW-BTC → BTC */
+  function coin(market) {
+    return String(market).replace(/^KRW-/, "");
+  }
+
+  /** 수량: 뒤쪽 0 없이 최대 8자리  예) 6, 0.12345678 */
+  function quantity(value) {
+    return Number(value).toLocaleString("ko-KR", { maximumFractionDigits: 8 });
+  }
+
+  const api = { MIN_SAMPLE, MINUS, signedWon, compactWon, won, signedPct, pct, tone, isSmallSample, holdText,
+                kstDateTime, coin, quantity };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.BA_FORMAT = api;
+})(typeof window !== "undefined" ? window : globalThis);

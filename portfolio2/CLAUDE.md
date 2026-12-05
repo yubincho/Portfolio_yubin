@@ -55,7 +55,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 197개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 208개)
+- 대시보드 숫자 표시 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js` (8개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -181,7 +182,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 
 일 (12-06)
 5. HTML 대시보드 + 채팅창 (어두운 배경 + 주황 포인트, 로고는 BitAnalyzer. 빗썸 로고 사용 금지). 채팅창은 Spring `POST /api/agent/ask` 호출
-   - ✅ 채팅창(라이브/예시 모드, CORS)은 토요일에 먼저 만듦. 남은 것: 통계 차트
+   - ✅ 채팅창(라이브/예시 모드, CORS)은 토요일에 먼저 만듦
+   - ✅ 통계 화면 (12-05): `data/dashboard.json`만 읽음(서버 안 부름), Chart.js CDN 하나, 기간 탭·요약 카드·차트 5개·최근 매도·보유 코인·AI 리뷰(stale 표시), 채팅은 오른쪽 아래 버튼. 캡처 `docs/dashboard.png`, `docs/chat.png`
+     - data.json에 없어서 안 보여 주는 것: 보유 코인 지금 가격·평가 손익, 매도 없는 요일·시간대
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)
@@ -191,6 +194,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
       - 필요한 테이블만 로컬 DB → Neon으로 옮기는 스크립트 (수집이 끝난 뒤 사용자가 실행). 기존 데이터는 지우고 다시 넣기
       - Neon에도 SELECT만 되는 analyst 계정, 배포된 서버는 이 계정으로만 접속. 연결은 SSL(sslmode=require)
       - 주문 ID·계좌 정보처럼 대시보드에 필요 없는 컬럼은 옮기지 않기
+      - Neon으로 옮길 때 FastAPI가 읽는 마켓 목록(bithumb_order의 market 컬럼)도 옮기기. 주문 ID, 금액 같은 다른 컬럼은 빼고, 필요하면 마켓 목록만 담은 뷰나 테이블로 옮기기 (`app/agent/coins.py`의 `load_db_markets` 쿼리도 같이 바꾸기)
    2) Spring (Render, Docker)
       - Dockerfile, 메모리 한도 `-Xmx300m` 정도
       - `prod` 프로필: 빗썸 수집 Runner 끄기, 빗썸 키 넣지 않기
