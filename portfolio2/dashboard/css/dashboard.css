@@ -160,7 +160,10 @@ body {
 .stat-pnl.loss-card { background: var(--loss-bg); border-color: var(--loss-border); }
 .stat-pnl.profit-card { background: var(--profit-bg); border-color: var(--profit-border); }
 .stat-pnl .stat-value, .stat-pnl .stat-sub { position: relative; z-index: 1; }
+.stat { --pill-shift: 7px; }   /* 수익률 알약의 위 여백(2px) + 안쪽 위 여백(5px) */
 .rate-pill { display: inline-block; margin-top: 2px; padding: 5px 14px; border-radius: var(--radius-pill); font-size: 14px; font-weight: 800; }
+/* 나머지 카드의 작은 회색 글자를 수익률 글자와 같은 높이로 (알약이 내려간 만큼 같이 내려요) */
+.stat:not(.stat-pnl) .stat-sub { margin-top: calc(10px + var(--pill-shift)); }
 .loss-card .rate-pill { background: var(--loss-pill); }
 .profit-card .rate-pill { background: var(--profit-pill); }
 .pnl-spark { position: absolute; right: 18px; bottom: 14px; width: 40%; height: 46px; pointer-events: none; }
