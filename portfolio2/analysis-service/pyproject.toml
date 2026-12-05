@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.165.0",
     "google-genai>=3.6.1",
     "langgraph>=1.2.25",
+    "langsmith>=0.16.8",
     "openpyxl>=3.1.5",
     "pandas>=3.0.3",
     "psycopg2-binary>=2.9.12",

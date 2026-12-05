@@ -11,9 +11,12 @@ import logging
 
 from fastapi import FastAPI
 
+from app.core import config  # noqa: F401  (.env를 os.environ에 먼저 올려요. LangSmith가 거기서 읽어요)
+from app.core.tracing import log_tracing_status
 from app.routers import agent, review
 
 logging.basicConfig(level=logging.INFO)
+log_tracing_status()
 
 app = FastAPI(title="BitAnalyzer analysis-service", version="0.1.0")
 app.include_router(review.router)
