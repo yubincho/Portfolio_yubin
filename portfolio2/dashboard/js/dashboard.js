@@ -17,26 +17,30 @@
   const NO_REVIEW_TEXT = "이 기간의 AI 리뷰를 아직 만들지 못했어요.";
   const NO_TRADES_REVIEW_TEXT = "이 기간에는 매도가 없어서 리뷰가 없어요.";
   const STALE_KEPT_AFTER_FAILURE = "KEPT_AFTER_FAILURE";   // export가 새 리뷰를 못 만들어 예전 리뷰를 남긴 경우
+  const theme = getComputedStyle(document.documentElement);
+  const token = (name) => theme.getPropertyValue("--" + name).trim();
+  function chartGradient(canvas, start, end) {
+    const brush = canvas.getContext("2d").createLinearGradient(0, 0, canvas.clientWidth || 100, 0);
+    brush.addColorStop(0, token(start));
+    brush.addColorStop(1, token(end));
+    return brush;
+  }
   const COLORS = {
-    profit: "#3ecf8e",
-    loss: "#ff6b6b",
-    flat: "#9aa3b2",
-    grid: "rgba(42, 47, 58, 0.8)",
-    text: "#9aa3b2",
-    insideOnFaded: "#e6e8ee",
+    profit: token("profit-bar"),
+    loss: token("loss-bar"),
+    flat: token("chart-label"),
+    grid: token("chart-grid"),
+    text: token("chart-label"),
+    insideOnFaded: token("text-body"),
   };
-  const SMALL_ALPHA = "55";   // 표본 적은 막대의 불투명도 (16진수 2자리, 약 33%)
   const VALUE_AXIS_GRACE = "18%";
   const ALWAYS_SHOW_LABELS = 7;         // 요일 7칸처럼 이 수 이하면 이름을 모두 보여 줘요
-  const VALUE_LABEL_PADDING = 44;       // 막대 위·아래 숫자(세워 쓸 때 포함) 자리
   const LABEL_GAP = 4;       // 막대 끝과 숫자 사이 간격(px)
-  const VALUE_LABEL_FONT = "600 11px -apple-system, 'Malgun Gothic', sans-serif";
+  const VALUE_LABEL_FONT = `700 13px ${token("report-font")}`;
   const ROTATED_ROOM_FACTOR = 1.6;      // 세워 쓴 숫자 자리를 위해 값 축을 넓힐 때의 여유
-  const INSIDE_LABEL_COLOR = "#1a1206";   // 막대 안쪽에 쓰는 숫자 색 (밝은 막대 위에서 잘 보이게)
   // 거래 비중 도넛 색: 이익·손실 색(초록·빨강)과 헷갈리지 않는 색만 써요
-  const SHARE_COLORS = ["#ff8a1f", "#5b8def", "#b48cf2", "#f5b84b", "#4fc3d9"];   // 최대 5조각
-  const SHARE_OTHERS_COLOR = "#6b7383";
-  const MIN_SLICE_LABEL_PCT = 8;   // 이보다 작은 조각은 도넛 위에 글자를 안 쓰고 옆 목록에만
+  const SHARE_COLORS = ["chart-xrp-start", "chart-usdt", "chart-btc", "chart-doge", "primary-light"].map(token);   // 최대 5조각
+  const SHARE_OTHERS_COLOR = token("text-secondary");
 
   const $ = (id) => document.getElementById(id);
   let data = null;
@@ -98,7 +102,11 @@
 
   function renderSummary(s) {
     setValue("stat-pnl", F.signedWon(s.realizedPnl), F.tone(s.realizedPnl));
-    $("stat-pnl-sub").textContent = `수익률 ${F.signedPct(s.returnRatePct)} · 수수료 ${F.won(s.feeKrw)}`;
+    const rate = make("span", "kpi-pill", "수익률 ");
+    rate.append(make("strong", F.tone(s.returnRatePct), F.signedPct(s.returnRatePct)));
+    const fee = make("span", "kpi-pill", "수수료 ");
+    fee.append(make("strong", "fee", F.won(s.feeKrw)));
+    $("stat-pnl-sub").replaceChildren(rate, fee);
 
     setValue("stat-win", s.sellCount ? F.pct(s.winRatePct) : "없음");
     $("stat-win-sub").textContent = `${s.sellCount}번 중 ${s.winCount}번 이익` +
@@ -106,7 +114,7 @@
     winLossDonut(s);
 
     setValue("stat-sells", `${s.sellCount.toLocaleString("ko-KR")}회`);
-    $("stat-sells-sub").textContent = `끝난 투자 ${s.closedCycleCount}회 (처음 사서 다 팔 때까지)`;
+    $("stat-sells-sub").textContent = `끝난 투자 ${s.closedCycleCount}회`;
 
     setValue("stat-hold", F.holdText(s.avgHoldHours));
     $("stat-hold-sub").textContent = "끝난 투자 기준";
@@ -130,7 +138,7 @@
     if (!review || review.status !== "OK" || !review.review) {
       // 정적 화면이라 "잠시 후 다시 시도"는 맞지 않아요. 서버가 준 실시간 안내 문구(message)는 쓰지 않아요
       const reason = review && review.status === "NO_TRADES" ? NO_TRADES_REVIEW_TEXT : NO_REVIEW_TEXT;
-      body.appendChild(make("p", "text-sm text-[#9aa3b2]", reason));
+      body.appendChild(make("p", "text-sm text-[#64748B]", reason));
       $("review-meta").textContent = "";
       return;
     }
@@ -175,13 +183,13 @@
     barChart("chart-month", firstMonth ? slots(F.monthSlots(`${firstMonth}-01`, period.to), stats.byMonth) : []);
     barChart("chart-market", stats.byMarket.map((r) => ({ label: r.label, row: group(r) }))
       .sort((a, b) => b.row.pnl - a.row.pnl), { horizontal: true });
-    barChart("chart-weekday", slots(F.weekdaySlots(), stats.byWeekday));
-    barChart("chart-hour", slots(F.hourSlots(), stats.byHour));
+    barChart("chart-weekday", slots(F.weekdaySlots(), stats.byWeekday), { horizontal: true });
+    barChart("chart-hour", slots(F.hourSlots(), stats.byHour), { horizontal: true });
     // 보유 기간별: 기간 안 매도를 그 매도가 속한 투자의 보유 기간으로 묶음 (칸들의 손익 합 = 총손익)
     barChart("chart-hold", stats.byHoldPeriod.map((r) => ({
       label: r.label,
       row: { ...group(r), extra: `투자 ${r.cycleCount}개` },
-    })));
+    })), { horizontal: true });
     marketShareChart(stats.byMarket);
   }
 
@@ -197,24 +205,38 @@
     legend.replaceChildren();
 
     const slices = F.shareSlices(byMarket.map((r) => ({ label: r.label, value: r.sellAmount })));
+    box.querySelector(".share-center").hidden = !slices.length || typeof Chart === "undefined";
     canvas.hidden = slices.length === 0;
     if (!slices.length || typeof Chart === "undefined") {
       box.appendChild(make("div", "chart-empty", slices.length ? "차트 라이브러리를 불러오지 못했어요 (인터넷 연결 확인)"
         : "이 기간에는 매도 기록이 없어요"));
       return;
     }
-    const colors = slices.map((s, i) => (s.label === F.OTHERS_LABEL ? SHARE_OTHERS_COLOR : SHARE_COLORS[i % SHARE_COLORS.length]));
+    const coinColors = { XRP: SHARE_COLORS[0], USDT: SHARE_COLORS[1], BTC: SHARE_COLORS[2], DOGE: SHARE_COLORS[3] };
+    const colors = slices.map((s, i) => s.label === F.OTHERS_LABEL ? SHARE_OTHERS_COLOR : coinColors[s.label] || SHARE_COLORS[i % SHARE_COLORS.length]);
 
     charts["chart-share"] = new Chart(canvas, {
       type: "doughnut",
       data: {
         labels: slices.map((s) => s.label),
-        datasets: [{ data: slices.map((s) => s.value), backgroundColor: colors, borderColor: "#171a21", borderWidth: 2 }],
+        datasets: [{ data: slices.map((s) => s.value), backgroundColor: (context) => {
+          const i = context.dataIndex;
+          const area = context.chart.chartArea;
+          if (!area || slices[i]?.label !== "XRP") return colors[i];
+          const radius = Math.min(area.width, area.height) / 2;
+          const x = (area.left + area.right) / 2;
+          const y = (area.top + area.bottom) / 2;
+          const fill = context.chart.ctx.createLinearGradient(x - radius, y + radius / 2, x + radius, y - radius / 2);
+          fill.addColorStop(0, token("chart-xrp-start"));
+          fill.addColorStop(0.5, token("chart-xrp-middle"));
+          fill.addColorStop(1, token("chart-xrp-end"));
+          return fill;
+        }, borderColor: token("bg-card"), borderWidth: 2 }],
       },
       options: {
         maintainAspectRatio: false,
         animation: false,
-        cutout: "55%",
+        cutout: "63%",
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -224,14 +246,15 @@
           },
         },
       },
-      plugins: [sliceLabels(slices)],
     });
 
     // 작은 조각은 도넛 위에 글자가 안 들어가서, 옆 목록에 모든 조각의 이름과 %를 써요
     slices.forEach((s, i) => {
       const item = make("li", "share-item");
       const swatch = make("i", "swatch");
-      swatch.style.background = colors[i];
+      swatch.style.background = s.label === "XRP"
+        ? "linear-gradient(65deg, var(--chart-xrp-start), var(--chart-xrp-middle), var(--chart-xrp-end))"
+        : colors[i];
       item.append(swatch, make("span", null, s.label), make("span", "share-pct", shareText(s.pct)));
       legend.appendChild(item);
     });
@@ -239,29 +262,6 @@
 
   function shareText(pct) {
     return `${pct.toFixed(1)}%`;
-  }
-
-  /** 조각 가운데에 "BTC 42.1%" (너무 작은 조각은 목록에만) */
-  function sliceLabels(slices) {
-    return {
-      id: "sliceLabels",
-      afterDatasetsDraw(chart) {
-        const { ctx } = chart;
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = INSIDE_LABEL_COLOR;
-        chart.getDatasetMeta(0).data.forEach((arc, i) => {
-          if (slices[i].pct < MIN_SLICE_LABEL_PCT) return;
-          const { x, y } = arc.tooltipPosition();
-          ctx.font = "600 11px -apple-system, 'Malgun Gothic', sans-serif";
-          ctx.fillText(slices[i].label, x, y - 7);
-          ctx.font = "500 11px -apple-system, 'Malgun Gothic', sans-serif";
-          ctx.fillText(shareText(slices[i].pct), x, y + 7);
-        });
-        ctx.restore();
-      },
-    };
   }
 
   /** 승률 카드 안 작은 도넛: 이긴 매도(초록) / 진 매도(빨강) */
@@ -276,8 +276,8 @@
       type: "doughnut",
       data: {
         labels: ["이익", "손실"],
-        datasets: [{ data: [s.winCount, losses], backgroundColor: [COLORS.profit, COLORS.loss],
-                     borderColor: "#171a21", borderWidth: 2 }],
+        datasets: [{ data: [s.winCount, losses], backgroundColor: [chartGradient(canvas, "win-start", "win-end"), token("win-track")],
+                     borderColor: token("bg-card"), borderWidth: 2 }],
       },
       options: {
         maintainAspectRatio: false,
@@ -315,15 +315,23 @@
 
     const small = (s) => s.row && F.isSmallSample(s.row.count);
     const color = (s) => (s.row ? COLORS[F.tone(s.row.pnl)] : "transparent");
+    const axisTickStyle = { color: token("report-ink"), font: { family: token("report-font"), size: 13, weight: 700 } };
     const valueAxis = {
       grace: VALUE_AXIS_GRACE,   // 막대 끝 숫자(세워 쓴 숫자 포함)가 축 이름과 겹치지 않게 위아래 여유
       grid: { color: COLORS.grid },
-      ticks: { color: COLORS.text, callback: (v) => F.compactWon(v) },
+      ticks: { ...axisTickStyle, callback: (v) => F.compactWon(v) },
     };
     // 이름이 서로 겹치면(전체 기간의 달, 24시간) 건너뛰며 보여 줘요. 막대는 칸마다 그대로예요
     const labelAxis = { grid: { display: false },
-                        ticks: { color: COLORS.text, autoSkip: slots.length > ALWAYS_SHOW_LABELS,
+                        ticks: { ...axisTickStyle, autoSkip: slots.length > ALWAYS_SHOW_LABELS,
                                  autoSkipPadding: 8, maxRotation: 0 } };
+
+    const monthly = canvasId === "chart-month";
+
+    const singleYear = monthly && slots.every(s => s.label.split("년")[0] === slots[0].label.split("년")[0]);
+    valueAxis.ticks.maxTicksLimit = 6;
+    labelAxis.ticks.callback = index => singleYear ? slots[index].label.replace(/^.*년\s*/, "") : slots[index].label;
+    labelAxis.ticks.autoSkipPadding = 3;
 
     charts[canvasId] = new Chart(canvas, {
       type: "bar",
@@ -331,19 +339,23 @@
         labels: slots.map((s) => (small(s) && !allSmall ? [s.label, SMALL_LABEL] : s.label)),
         datasets: [{
           data: slots.map((s) => (s.row ? Math.round(s.row.pnl) : null)),
-          backgroundColor: slots.map((s) => color(s) + (small(s) ? SMALL_ALPHA : "")),
-          borderColor: slots.map(color),
-          borderWidth: slots.map((s) => (small(s) ? 1 : 0)),
+          backgroundColor: slots.map((s) => {
+            if (s.row?.pnl) {
+              if (s.row.pnl > 0) return "#87DEA4";
+              return horizontal ? "#FFB3BA" : "#FF747A";
+            }
+            return color(s);
+          }),
+          borderWidth: 0,
           borderRadius: 4,
-          maxBarThickness: 44,
+          maxBarThickness: 24,
         }],
       },
       options: {
         indexAxis: horizontal ? "y" : "x",
         maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { top: VALUE_LABEL_PADDING, bottom: horizontal ? 0 : VALUE_LABEL_PADDING / 2,
-                             right: horizontal ? 56 : 8 } },
+        layout: { padding: { top: 12, bottom: horizontal ? 0 : 10, right: horizontal ? 32 : 8 } },
         scales: horizontal ? { x: valueAxis, y: labelAxis } : { x: labelAxis, y: valueAxis },
         plugins: {
           legend: { display: false },
@@ -357,7 +369,7 @@
       },
       plugins: [valueLabels(slots, horizontal), emptySlotTip(slots, box, horizontal)],
     });
-    if (!horizontal) makeRoomForRotatedLabels(charts[canvasId], slots);
+    if (!horizontal && !(monthly && singleYear)) makeRoomForRotatedLabels(charts[canvasId], slots);
   }
 
   /** 세워 쓴 숫자가 짧은 막대 바깥으로 나가 축 이름과 겹치면, 값 축을 그만큼 넓혀요 (한 번만 다시 그려요) */
@@ -451,7 +463,7 @@
           const r = slots[i].row;
           if (!r) return;
           const negative = r.pnl < 0;
-          ctx.fillStyle = COLORS[F.tone(r.pnl)];
+          ctx.fillStyle = ({ profit: token("profit-color"), loss: token("loss-color"), flat: COLORS.text })[F.tone(r.pnl)];
           const text = F.compactWon(r.pnl);
           const width = ctx.measureText(text).width;
           if (horizontal) {
@@ -461,17 +473,16 @@
             const need = width + LABEL_GAP * 2;
             const inside = room < need && Math.abs(bar.x - bar.base) > need;   // 짧은 막대는 바깥(여백)에
             // 흐린(표본 적음) 막대는 배경이 어두워서 밝은 글자, 진한 막대는 어두운 글자
-            if (inside) ctx.fillStyle = F.isSmallSample(r.count) ? COLORS.insideOnFaded : INSIDE_LABEL_COLOR;
             ctx.textAlign = negative === inside ? "left" : "right";
             ctx.fillText(text, bar.x + (negative === inside ? LABEL_GAP : -LABEL_GAP), bar.y);
-          } else if (width + LABEL_GAP <= slotWidth) {
+          } else if (width + LABEL_GAP <= slotWidth || (!slots[i - 1]?.row && !slots[i + 1]?.row)) {
             ctx.textAlign = "center";
             ctx.textBaseline = negative ? "top" : "bottom";
-            ctx.fillText(text, bar.x, bar.y + (negative ? 3 : -3));
+            const x = Math.max(chart.chartArea.left + width / 2, Math.min(chart.width - width / 2, bar.x));
+            ctx.fillText(text, x, bar.y + (negative ? 3 : -3));
           } else {
             // 세로로 세워 쓰기: 막대가 숫자보다 길면 막대 안쪽 끝에, 짧으면 막대 바깥(이익 위, 손실 아래)에
             const inside = Math.abs(bar.y - bar.base) > width + LABEL_GAP * 2;
-            if (inside) ctx.fillStyle = F.isSmallSample(r.count) ? COLORS.insideOnFaded : INSIDE_LABEL_COLOR;
             const towardBase = negative ? -LABEL_GAP : LABEL_GAP;
             ctx.save();
             ctx.translate(bar.x, bar.y + (inside ? towardBase : -towardBase));

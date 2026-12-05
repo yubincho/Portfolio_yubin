@@ -1,0 +1,121 @@
+:root {
+    /* 01. 브랜드 컬러 */
+    --primary: #008CFF;
+    --primary-blue: #2196F3;
+    --primary-light: #64B5F6;
+    --primary-dark: #1565C0;
+    --primary-soft: #E3F2FD;
+    --accent-cyan: #00CDE4;
+
+    /* 02. 전체 배경 */
+    --bg-page: #F5F8FC;
+    --bg-sidebar: #FAFCFE;
+    --bg-card: #FFFFFF;
+    --bg-card-soft: #F8FBFF;
+    --bg-hover: #F0F7FF;
+    --bg-active: #E0F0FC;
+    --bg-wave: #C4DFFB;
+
+    /* 03. 텍스트 */
+    --text-primary: #101828;
+    --text-body: #172033;
+    --text-secondary: #64748B;
+    --text-muted: #94A3B8;
+    --text-white: #FFFFFF;
+    --text-blue-dark: #25466A;
+
+    /* 04. 테두리 및 구분선 */
+    --border-color: #E2E8F0;
+    --divider-color: #E8EDF4;
+    --sidebar-divider: #E5EAF0;
+
+    /* 05. 수익 및 손실 */
+    --profit-color: #15803D;
+    --profit-icon: #22C55E;
+    --profit-light: #BDEFD2;
+    --profit-bar: #57C78A;
+    --profit-bg: #ECFDF3;
+
+    --loss-color: #EF4444;
+    --loss-icon: #FF525D;
+    --loss-light: #FFD4DA;
+    --loss-bar: #F47B87;
+    --loss-bg: #FFF1F2;
+
+    /* 06. 총 실현 수익 카드 */
+    --kpi-blue-start: #66C2FC;
+    --kpi-blue-middle: #339AF5;
+    --kpi-blue-end: #8DCCFF;
+    --kpi-wave: #168AF2;
+    --kpi-pill-bg: #F7FBFF;
+
+    --gradient-kpi: linear-gradient(
+        135deg,
+        #66C2FC 0%,
+        #339AF5 50%,
+        #8DCCFF 100%
+    );
+
+    /* 07. AI 매매 리뷰 */
+    --ai-bg-start: #EDF6FF;
+    --ai-bg-middle: #BDE3FC;
+    --ai-bg-blue: #42ADF6;
+    --ai-bg-end: #68C8F7;
+    --ai-card-bg: #F8FBFF;
+
+    --ai-good: #15803D;
+    --ai-bad: #DC2626;
+    --ai-next: #008CFF;
+    --ai-bulb: #FFCA28;
+
+    --robot-body: #F5FAFF;
+    --robot-face: #103A70;
+    --robot-expression: #22DDF0;
+
+    --gradient-ai: linear-gradient(
+        115deg,
+        #EDF6FF 0%,
+        #BDE3FC 40%,
+        #42ADF6 75%,
+        #68C8F7 100%
+    );
+
+    /* 08. 승률 그래프 */
+    --win-start: #00E1DF;
+    --win-end: #00C5E7;
+    --win-track: #DFE4E9;
+
+    /* 09. 종목별 거래 비중 */
+    --chart-xrp-start: #26DBEB;
+    --chart-xrp-middle: #18C7FD;
+    --chart-xrp-end: #40BEFC;
+    --chart-usdt: #94E7CE;
+    --chart-btc: #D6BBFC;
+    --chart-doge: #FFDAAA;
+
+    /* 10. 공통 차트 */
+    --chart-grid: #E9EEF5;
+    --chart-label: #8E99A8;
+    --chart-low-sample: #CBD5E1;
+
+    /* 11. 테이블 */
+    --table-header-bg: #F0F5FB;
+    --table-row-hover: #F0F7FF;
+    --table-border: #E8EDF4;
+
+    /* 12. 그림자 */
+    --shadow-card: 0 3px 8px rgba(30, 80, 140, 0.06);
+    --shadow-card-hover: 0 6px 18px rgba(30, 80, 140, 0.10);
+    --shadow-kpi: 0 6px 16px rgba(33, 150, 243, 0.18);
+    --shadow-ai-card: 0 4px 12px rgba(30, 80, 140, 0.12);
+
+    /* 13. 모서리 및 간격 */
+    --radius-card: 16px;
+    --radius-button: 12px;
+    --radius-small: 8px;
+    --radius-pill: 999px;
+
+    --spacing-card: 20px;
+    --spacing-grid: 16px;
+    --spacing-section: 24px;
+}

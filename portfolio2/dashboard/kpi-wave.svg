@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 124" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".3" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f6fbff"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#eaf5ff"/>
+    </linearGradient>
+    <linearGradient id="wave" x2=".18" y2="1">
+      <stop stop-color="#92d6ff"/><stop offset=".42" stop-color="#d1ecff"/><stop offset="1" stop-color="#edf7ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h288v124H0z"/>
+  <path fill="url(#wave)" d="M0 83C30 82 43 61 71 65S115 42 141 48s37 19 57 12 20-31 36-22 19 2 27-12 19-8 24 2l3 5v91H0z"/>
+</svg>

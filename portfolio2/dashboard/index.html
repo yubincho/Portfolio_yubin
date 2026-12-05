@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 차트 라이브러리는 이것 하나만 (버전 고정) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/chat.css">
   <link rel="stylesheet" href="css/dashboard.css">
   <style>
@@ -15,33 +16,57 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#0f1115] text-[#e6e8ee]">
-  <header class="border-b border-[#2a2f3a]">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-      <div>
-        <h1 class="text-xl font-bold tracking-tight">Bit<span class="text-[#ff8a1f]">Analyzer</span></h1>
-        <p class="text-sm text-[#9aa3b2]">개인 암호화폐 매매 기록 분석</p>
-      </div>
-      <div class="flex flex-col items-start gap-1 sm:items-end">
-        <div id="period-tabs" class="period-tabs" role="tablist" aria-label="기간 선택"></div>
-        <p id="period-range" class="text-xs text-[#9aa3b2]"></p>
-      </div>
+<body class="min-h-screen">
+  <header class="brand-bar">
+    <div class="brand-inner">
+      <a class="brand" href="#overview" aria-label="BitAnalyzer 대시보드">
+        <img class="brand-logo" src="bitAnalyzer_logo.jpg" alt="" width="48" height="48">
+        BitAnalyzer
+      </a>
+      <nav aria-label="대시보드 바로가기">
+        <a href="#overview">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          대시보드
+        </a>
+        <a href="#trades-title">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>
+          거래 내역
+        </a>
+        <a href="#review-title">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M12 3v4m-4 6v1m8-1v1m-6 3h4"/></svg>
+          AI 리뷰
+        </a>
+        <a href="#positions-title">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6"/></svg>
+          코인 현황
+        </a>
+        <a href="#analysis">
+          <svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16l4-5 4 2 6-8"/></svg>
+          수익 분석
+        </a>
+      </nav>
     </div>
   </header>
-
-  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+  <main class="workspace">
+    <div id="overview" class="overview">
+      <div><p class="overview-caption">개인 암호화폐 거래 분석</p><h1>매매 대시보드</h1></div>
+      <div class="period-control">
+        <div id="period-tabs" class="period-tabs" role="tablist" aria-label="기간 선택"></div>
+        <p id="period-range" class="hint"></p>
+      </div>
+    </div>
     <p id="load-error" class="card notice-error" role="alert" hidden></p>
 
     <!-- 요약 카드 -->
-    <section aria-label="기간 요약" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label="기간 요약" class="summary-grid">
       <div class="card stat">
-        <p class="stat-label">총 실현 손익</p>
+        <p class="stat-label"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="15" cy="4.5" rx="6.5" ry="2.7"/><path d="M8.5 4.5v6m13-6v9c0 1.5-2.9 2.7-6.5 2.7m6.5-7.3c0 1.5-2.9 2.7-6.5 2.7"/><ellipse cx="8" cy="13.5" rx="6.5" ry="2.7"/><path d="M1.5 13.5v6c0 1.5 2.9 2.7 6.5 2.7s6.5-1.2 6.5-2.7v-6"/></svg>총 실현 손익</p>
         <p id="stat-pnl" class="stat-value">–</p>
         <p id="stat-pnl-sub" class="stat-sub"></p>
       </div>
       <div class="card stat stat-with-donut">
         <div class="min-w-0">
-          <p class="stat-label">승률</p>
+          <p class="stat-label"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 9.7A10 10 0 1 1 14.3 3M16.5 11.8a5.5 5.5 0 1 1-5-5"/><circle cx="11.5" cy="12.5" r="1"/><path d="m11.5 12.5 8-8m-2.7 2.7.4-3.6L20 1v3l3 .1-2.8 2.7z"/></svg>승률</p>
           <p id="stat-win" class="stat-value">–</p>
           <p id="stat-win-sub" class="stat-sub"></p>
         </div>
@@ -49,18 +74,17 @@
         <div class="mini-donut"><canvas id="chart-winloss" role="img" aria-label="이긴 매도와 진 매도 비율 도넛 차트"></canvas></div>
       </div>
       <div class="card stat">
-        <p class="stat-label">매도 횟수</p>
+        <p class="stat-label"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16m-5-5 5 5-5 5M20 17H4m5-5-5 5 5 5"/></svg>매도 횟수</p>
         <p id="stat-sells" class="stat-value">–</p>
         <p id="stat-sells-sub" class="stat-sub"></p>
       </div>
       <div class="card stat">
-        <p class="stat-label">평균 보유 기간</p>
+        <p class="stat-label"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="18" rx="2.2"/><path d="M7 1.5v5M17 1.5v5M3 9h18"/><g fill="currentColor" stroke="none"><rect x="6" y="12" width="2.4" height="2.4" rx=".45"/><rect x="10.8" y="12" width="2.4" height="2.4" rx=".45"/><rect x="15.6" y="12" width="2.4" height="2.4" rx=".45"/><rect x="6" y="16.5" width="2.4" height="2.4" rx=".45"/><rect x="10.8" y="16.5" width="2.4" height="2.4" rx=".45"/><rect x="15.6" y="16.5" width="2.4" height="2.4" rx=".45"/></g></svg>평균 보유 기간</p>
         <p id="stat-hold" class="stat-value">–</p>
         <p id="stat-hold-sub" class="stat-sub"></p>
       </div>
     </section>
 
-    <!-- AI 리뷰 -->
     <section aria-labelledby="review-title" class="card">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 id="review-title" class="section-title">AI 매매 리뷰</h2>
@@ -69,47 +93,25 @@
       <div id="review-body" class="mt-3"></div>
       <p id="review-meta" class="mt-3 text-xs text-[#6b7383]"></p>
     </section>
-
-    <!-- 차트 -->
-    <p class="legend">
-      <span class="legend-item"><i class="swatch swatch-profit"></i>이익 (+)</span>
-      <span class="legend-item"><i class="swatch swatch-loss"></i>손실 (−)</span>
-      <span class="legend-item"><i class="swatch swatch-small"></i>표본 적음 (3회 미만, 참고만)</span>
-    </p>
-    <section aria-label="차트" class="grid gap-4 lg:grid-cols-2">
-      <figure class="card lg:col-span-2">
-        <figcaption class="section-title">월별 실현 손익 <span class="hint">(기간 안 첫 매도 달부터, 빈 칸은 매도 없음)</span></figcaption>
-        <div class="chart-box"><canvas id="chart-month" role="img" aria-label="월별 실현 손익 막대 차트"></canvas></div>
+    <div class="detail-grid" id="analysis">
+      <figure class="card">
+        <figcaption class="section-title">종목별 거래 비중 <span class="hint">(판 금액 기준)</span></figcaption>
+        <div class="share-wrap">
+          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas><div class="share-center" hidden><span>총 거래금액</span><strong>100%</strong></div></div>
+          <ul id="share-legend" class="share-legend" aria-label="종목별 비중"></ul>
+        </div>
       </figure>
       <figure class="card">
         <figcaption class="section-title">종목별 실현 손익</figcaption>
         <div class="chart-box"><canvas id="chart-market" role="img" aria-label="종목별 실현 손익 막대 차트"></canvas></div>
       </figure>
       <figure class="card">
-        <figcaption class="section-title">종목별 거래 비중 <span class="hint">(판 금액 기준)</span></figcaption>
-        <div class="share-wrap">
-          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas></div>
-          <ul id="share-legend" class="share-legend" aria-label="종목별 비중"></ul>
-        </div>
+        <figcaption class="section-title">월별 실현 손익 <span class="hint">(기간 안 첫 매도 달부터, 빈 칸은 매도 없음)</span></figcaption>
+        <div class="chart-box"><canvas id="chart-month" role="img" aria-label="월별 실현 손익 막대 차트"></canvas></div>
       </figure>
-      <figure class="card">
-        <figcaption class="section-title">보유 기간별 실현 손익 <span class="hint">(기간 안에 판 매도를 투자의 보유 기간별로 묶음)</span></figcaption>
-        <div class="chart-box"><canvas id="chart-hold" role="img" aria-label="보유 기간별 실현 손익 막대 차트"></canvas></div>
-      </figure>
-      <figure class="card">
-        <figcaption class="section-title">요일별 실현 손익 <span class="hint">(한국 시간, 빈 칸은 매도 없음)</span></figcaption>
-        <div class="chart-box"><canvas id="chart-weekday" role="img" aria-label="요일별 실현 손익 막대 차트"></canvas></div>
-      </figure>
-      <figure class="card lg:col-span-2">
-        <figcaption class="section-title">시간대별 실현 손익 <span class="hint">(한국 시간 0~23시, 빈 칸은 매도 없음)</span></figcaption>
-        <div class="chart-box"><canvas id="chart-hour" role="img" aria-label="시간대별 실현 손익 막대 차트"></canvas></div>
-      </figure>
-    </section>
-
-    <!-- 표 -->
-    <section aria-labelledby="trades-title" class="card">
+      <section aria-labelledby="trades-title" class="card">
       <h2 id="trades-title" class="section-title">최근 매도 <span id="trades-count" class="hint"></span></h2>
-      <div class="table-wrap">
+      <button type="button" class="expand-trades" aria-expanded="false">전체보기 ›</button><div class="table-wrap">
         <table class="data-table">
           <thead>
             <tr><th>판 시각 (한국)</th><th>코인</th><th class="num">수량</th><th class="num">평균 매수가</th>
@@ -118,9 +120,24 @@
           <tbody id="trades-body"></tbody>
         </table>
       </div>
-    </section>
-
-    <section aria-labelledby="positions-title" class="card">
+    </section></div>
+<p class="legend">
+      <span class="legend-item"><i class="swatch swatch-profit"></i>이익 (+)</span>
+      <span class="legend-item"><i class="swatch swatch-loss"></i>손실 (−)</span>
+      <span class="legend-item"><i class="swatch swatch-small"></i>표본 적음 (3회 미만, 참고만)</span>
+    </p><section class="additional-grid" aria-label="추가 손익 분석"><figure class="card">
+        <figcaption class="section-title">보유 기간별 실현 손익 <span class="hint">(기간 안에 판 매도를 투자의 보유 기간별로 묶음)</span></figcaption>
+        <div class="chart-box"><canvas id="chart-hold" role="img" aria-label="보유 기간별 실현 손익 막대 차트"></canvas></div>
+      </figure>
+      <figure class="card">
+        <figcaption class="section-title">요일별 실현 손익 <span class="hint">(한국 시간, 빈 칸은 매도 없음)</span></figcaption>
+        <div class="chart-box"><canvas id="chart-weekday" role="img" aria-label="요일별 실현 손익 막대 차트"></canvas></div>
+      </figure>
+      <figure class="card">
+        <figcaption class="section-title">시간대별 실현 손익 <span class="hint">(한국 시간 0~23시, 빈 칸은 매도 없음)</span></figcaption>
+        <div class="hour-chart-scroll" tabindex="0" role="region" aria-label="시간대별 손익 차트, 스크롤하여 24시간 보기"><div class="chart-box"><canvas id="chart-hour" role="img" aria-label="시간대별 실현 손익 막대 차트"></canvas></div></div>
+      </figure></section>
+    <section aria-labelledby="positions-title" class="card holdings">
       <h2 id="positions-title" class="section-title">보유 중인 코인 <span class="hint">(지금 가격·평가 손익은 데이터에 없어서 보여 주지 않아요)</span></h2>
       <div class="table-wrap">
         <table class="data-table">
@@ -131,12 +148,11 @@
           <tbody id="positions-body"></tbody>
         </table>
       </div>
+      <footer class="holdings-notes">
+        <ul id="notices"></ul>
+        <ul><li id="generated-at"></li></ul>
+      </footer>
     </section>
-
-    <footer class="space-y-1 text-xs text-[#6b7383]">
-      <ul id="notices" class="list-disc space-y-1 pl-5"></ul>
-      <p id="generated-at"></p>
-    </footer>
   </main>
 
   <!-- 채팅창: 오른쪽 아래 버튼으로 열고 닫아요 -->
@@ -145,18 +161,18 @@
   </button>
 
   <section id="chat-panel" aria-labelledby="chat-title" hidden
-           class="chat-panel flex flex-col rounded-2xl border border-[#2a2f3a] bg-[#171a21]">
-    <div class="flex items-center justify-between gap-3 border-b border-[#2a2f3a] px-5 py-4">
+           class="chat-panel flex flex-col rounded-2xl border border-[#e2e8f0] bg-[#ffffff]">
+    <div class="flex items-center justify-between gap-3 border-b border-[#e2e8f0] px-5 py-4">
       <div class="min-w-0">
         <h2 id="chat-title" class="text-base font-semibold">매매 기록 AI에게 물어보기</h2>
-        <p class="mt-1 flex items-center gap-2 text-sm text-[#9aa3b2]">
+        <p class="mt-1 flex items-center gap-2 text-sm text-[#64748b]">
           <span id="chat-status-dot" class="status-dot" data-mode="connecting"></span>
           <span id="chat-status" role="status" aria-live="polite">서버에 연결하는 중이에요…</span>
         </p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <button id="chat-retry" type="button" hidden
-                class="whitespace-nowrap rounded-lg border border-[#2a2f3a] px-3 py-1.5 text-sm text-[#e6e8ee] hover:border-[#ff8a1f]">
+                class="whitespace-nowrap rounded-lg border border-[#e2e8f0] px-3 py-1.5 text-sm text-[#172033] hover:border-[#008cff]">
           다시 연결
         </button>
         <button id="chat-close" type="button" class="chat-close" aria-label="채팅창 닫기">✕</button>
@@ -167,12 +183,12 @@
 
     <div id="chat-examples" class="flex flex-wrap gap-2 px-5 pb-3" hidden></div>
 
-    <form id="chat-form" class="flex gap-2 border-t border-[#2a2f3a] p-4">
+    <form id="chat-form" class="flex gap-2 border-t border-[#e2e8f0] p-4">
       <label for="chat-input" class="sr-only">질문</label>
       <input id="chat-input" type="text" maxlength="500" autocomplete="off" disabled
-             class="min-w-0 flex-1 rounded-xl border border-[#2a2f3a] bg-[#0f1115] px-4 py-2.5 text-[15px] placeholder-[#6b7383] focus:border-[#ff8a1f] focus:outline-none">
+             class="min-w-0 flex-1 rounded-xl border border-[#e2e8f0] bg-[#f5f8fc] px-4 py-2.5 text-[15px] placeholder-[#6b7383] focus:border-[#008cff] focus:outline-none">
       <button id="chat-send" type="submit" disabled
-              class="rounded-xl bg-[#ff8a1f] px-5 py-2.5 text-[15px] font-semibold text-[#1a1206] hover:bg-[#ff9d42]">
+              class="rounded-xl bg-[#008cff] px-5 py-2.5 text-[15px] font-semibold text-[#ffffff] hover:bg-[#1674c3]">
         보내기
       </button>
     </form>
@@ -184,6 +200,7 @@
   <script src="js/config.js"></script>
   <script src="js/format.js"></script>
   <script src="js/dashboard.js"></script>
+  <script src="js/navigation.js"></script>
   <script src="js/chat.js"></script>
 </body>
 </html>
