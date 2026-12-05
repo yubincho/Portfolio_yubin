@@ -162,6 +162,9 @@
   .chat-toggle-text { display: none; }
 }
 
+/* 회색 글자는 모두 굵게 (대시보드와 같은 규칙) */
+.chat-status, .chat-close, .bubble.pending, .meta, .notice-info, .notice-detail, .chat-foot { font-weight: var(--muted-weight); }
+
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2.4s; }
   #chat-log { scroll-behavior: auto; }

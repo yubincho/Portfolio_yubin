@@ -30,6 +30,7 @@
     --text-secondary: #5E6670;
     --text-muted: #98A0A9;
     --text-white: #FFFFFF;
+    --muted-weight: 600;          /* 회색 글자(보조 설명)는 모두 이 굵기 */
     --base-font: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, "Segoe UI", sans-serif;
     --title-font: var(--base-font);
     --title-size: clamp(18px, 1.35vw, 20px);
@@ -65,7 +66,7 @@
     --loss-pill: #FFE1E2;
 
     /* 06. 요약 카드 */
-    --kpi-icon: #5FA821;
+    --kpi-icon: #8CD43A;          /* 매도 횟수 · 평균 보유 기간 아이콘 (강조 연두) */
     --info-icon: #98A0A9;
     --winrate-win: #8CD43A;       /* 승률 고리 (끝이 둥근 연두) */
     --winrate-rest: #ECEEF1;

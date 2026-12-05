@@ -129,6 +129,7 @@ body {
 /* 큰 제목 + 오른쪽 기간 탭 · 기간 */
 .overview { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .overview-caption { font-size: 15px; color: var(--text-secondary); }
+.overview-desc { margin-top: 8px; font-size: 15px; color: var(--text-secondary); }
 .overview h1 { margin-top: 6px; font-size: clamp(30px, 2.6vw, 38px); font-weight: 900; letter-spacing: -0.05em; color: var(--text-primary); }
 .period-control { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .period-tabs { display: inline-flex; overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-small); background: var(--bg-card); }
@@ -175,8 +176,9 @@ body {
 .stat-with-donut > div:first-child { align-self: flex-start; }
 .mini-donut { position: relative; flex: none; width: 92px; height: 92px; }
 .mini-donut-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
-.stat-with-icon { padding-right: 80px; }
-.kpi-icon { position: absolute; right: 26px; top: 50%; width: 40px; height: 40px; transform: translateY(-30%); fill: none; stroke: var(--kpi-icon); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 아이콘은 숫자 줄 오른쪽(시안 위치). 숫자만 아이콘 자리를 비워서 제목·설명은 카드 폭을 다 써요 */
+.stat-with-icon .stat-value { padding-right: 52px; }
+.kpi-icon { position: absolute; right: 24px; top: 50%; width: 40px; height: 40px; transform: translateY(-30%); fill: none; stroke: var(--kpi-icon); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- 첫 화면 격자 ---------- */
 .top-grid { display: grid; gap: var(--spacing-grid); grid-template-columns: minmax(0, 2.6fr) minmax(0, 1.3fr); }
@@ -373,12 +375,14 @@ body {
 }
 /* (mask의 #000은 "보이는 부분"이라는 표시일 뿐 화면 색이 아니에요) */
 
+/* 회색 글자(보조 설명·표 머리·범례 등)는 모두 굵게 (사용자 요청 12-06). 굵기는 variables.css 한 곳 */
+.hint, .overview-caption, .overview-desc, .stat-sub, .total-chip, .review-desc, .review-empty, .review-meta,
+.share-total, .legend, .chart-empty, .all-small, .data-table th, .empty-row td, .small-tag,
+.expand-trades, .trade-time, .holdings-notes { font-weight: var(--muted-weight); }
+
 /* ---------- 화면 폭별 ---------- */
-/* 요약 카드가 좁을 때(4칸 그대로): 오른쪽 아이콘·고리를 오른쪽 위로 옮겨 글자가 카드 폭을 다 쓰게 해요 */
+/* 요약 카드가 좁을 때(4칸 그대로): 승률 고리를 오른쪽 위로 옮겨 글자가 카드 폭을 다 쓰게 해요 */
 @media (max-width: 1400px) {
-  .stat-with-icon { padding-right: var(--spacing-card); }
-  .kpi-icon { top: 18px; right: 18px; width: 30px; height: 30px; transform: none; }
-  .stat .stat-label { padding-right: 34px; }
   .mini-donut { position: absolute; top: 14px; right: 14px; width: 60px; height: 60px; }
   .mini-donut-center { font-size: 11px; }
   .stat-with-donut .stat-label { padding-right: 58px; }
