@@ -52,20 +52,33 @@
     --loss-bar: #F47B87;
     --loss-bg: #FFEEF0;
 
-    /* 07. 총 실현 손익 카드 (주황 강조) */
-    --hero-gradient: linear-gradient(135deg, #E9811C 0%, #D2620F 48%, #A94A12 100%);
+    /* 07. 총 실현 손익 카드 (주황 강조: 진한 주황·갈색 광택 + 빛나는 테두리) */
+    --hero-gradient: linear-gradient(125deg, #D9681A 0%, #A9470F 30%, #7E3209 58%, #A44511 80%, #D06A1C 100%);
     --hero-glow:
-        radial-gradient(ellipse 70% 60% at 100% 0, rgba(255, 214, 153, 0.55), transparent 65%),
-        radial-gradient(ellipse 60% 50% at 0 100%, rgba(120, 45, 5, 0.35), transparent 70%);
+        radial-gradient(ellipse 60% 70% at 8% 0, rgba(255, 170, 80, 0.55), transparent 70%),
+        radial-gradient(ellipse 50% 60% at 100% 100%, rgba(255, 150, 60, 0.35), transparent 70%);
     --hero-text: #FFFFFF;
     --hero-text-soft: rgba(255, 255, 255, 0.86);
-    --hero-border: rgba(255, 196, 120, 0.7);
-    --hero-shadow: 0 12px 28px rgba(210, 98, 15, 0.32);
-    --hero-pill-bg: rgba(255, 255, 255, 0.94);
-    --hero-pill-text: #3B2410;
-    /* 주황 위 큰 숫자: 진한 초록·빨강은 주황 위에서 안 읽혀서 아주 연한 초록·분홍 (부호 +/−는 그대로 붙어요) */
-    --hero-value-profit: #DCFCE7;
-    --hero-value-loss: #FFE4E8;
+    --hero-border: rgba(255, 178, 102, 0.95);
+    --hero-shadow: 0 0 0 1px rgba(255, 190, 120, 0.6), 0 0 22px rgba(255, 140, 40, 0.5), 0 14px 30px rgba(150, 60, 10, 0.35);
+    --hero-wave-line: #FFB362;
+    --hero-wave-glow: rgba(255, 150, 60, 0.8);
+    --hero-wave-fill: rgba(255, 160, 80, 0.16);
+    --hero-pill-bg: rgba(70, 24, 4, 0.42);
+    --hero-pill-border: rgba(255, 215, 175, 0.38);
+    --hero-pill-text: #FFFFFF;
+    --hero-loss-chip: #FFD9DF;     /* 수익률 칸: 손실이면 연분홍 바탕 + 빨간 글자 */
+    --hero-profit-chip: #D6F5E2;   /* 이익이면 연초록 바탕 + 초록 글자 */
+    /* 주황 위 큰 숫자: 진한 초록·빨강은 안 읽혀서 아주 연한 초록·분홍 (부호 +/−는 그대로 붙어요) */
+    --hero-value-profit: #E3FCEB;
+    --hero-value-loss: #FFE8EC;
+    --hero-value-shadow: 0 2px 10px rgba(80, 25, 0, 0.35);
+    /* 동전 아이콘 */
+    --coin-light: #FFE98F;
+    --coin-mid: #F6B92B;
+    --coin-dark: #C27A0C;
+    --coin-rim: rgba(255, 250, 220, 0.85);
+    --coin-shadow: drop-shadow(0 2px 3px rgba(90, 35, 0, 0.45));
 
     /* 08. 요약 카드 아이콘 */
     --stat-icon: #1D7CF2;
@@ -83,11 +96,19 @@
 
     /* 10. 로봇 아이콘 (AI 리뷰 카드 오른쪽 위) */
     --robot-shell: #FFFFFF;
-    --robot-shell-shade: #D6E6FB;
-    --robot-visor: #17306B;
-    --robot-eye: #3EE0F0;
+    --robot-shell-mid: #F1F5FB;
+    --robot-shell-shade: #C9D6E8;
+    --robot-outline: #D5DFEC;
+    --robot-ear-inner: #DCE7F5;
+    --robot-visor-top: #22325C;
+    --robot-visor: #0B1430;
+    --robot-eye: #3FF0F5;
     --robot-accent: #1D7CF2;
-    --robot-cheek: #FFB4C8;
+    --robot-ball-light: #7FC3FF;
+    --robot-gloss: rgba(255, 255, 255, 0.85);
+    --robot-visor-gloss: rgba(255, 255, 255, 0.22);
+    --robot-ray: #FFB020;
+    --robot-drop: drop-shadow(0 8px 12px rgba(30, 80, 150, 0.22));
 
     /* 11. 종목별 거래 비중 (초록·빨강은 손익 색이라 안 써요) */
     --chart-xrp-start: #26DBEB;

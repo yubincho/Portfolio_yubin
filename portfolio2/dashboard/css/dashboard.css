@@ -145,38 +145,49 @@ body {
 .stat-with-donut { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .mini-donut { position: relative; align-self: center; flex: 0 0 auto; width: 68px; height: 68px; }
 
-/* 총 실현 손익: 주황 그라데이션으로 강조 */
+/* 총 실현 손익: 주황 그라데이션으로 강조 (진한 주황·갈색 광택 + 빛나는 테두리 + 오른쪽 빛 물결) */
 .stat-hero {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  border-color: var(--hero-border);
+  border: 1.5px solid var(--hero-border);
   background: var(--hero-gradient);
   box-shadow: var(--hero-shadow);
   color: var(--hero-text);
 }
 .stat-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hero-glow); pointer-events: none; }
+.hero-wave { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.hero-wave-fill { fill: var(--hero-wave-fill); }
+.hero-wave-line { fill: none; stroke: var(--hero-wave-line); stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--hero-wave-glow)); vector-effect: non-scaling-stroke; }
 .stat-hero .stat-label { color: var(--hero-text); }
-.stat-hero .stat-icon-wrap { background: var(--hero-pill-bg); }
-.stat-hero #stat-pnl { margin-block: 8px; font-size: clamp(28px, 2.8vw, 40px); line-height: 1.2; color: var(--hero-text); }
+.hero-coins { flex: none; width: 34px; height: 34px; filter: var(--coin-shadow); }
+.coin-face { fill: url(#coinFaceFill); }
+.coin-side { fill: url(#coinSideFill); }
+.coin-rim { fill: none; stroke: var(--coin-rim); stroke-width: 0.8; }
+.stat-hero #stat-pnl { margin-block: 8px; font-size: clamp(28px, 2.8vw, 40px); line-height: 1.2; color: var(--hero-text); text-shadow: var(--hero-value-shadow); }
 /* 이익·손실 색 규칙은 주황 위에서도 그대로: 읽히도록 아주 연한 초록·분홍 */
 .stat-hero #stat-pnl.profit { color: var(--hero-value-profit); }
 .stat-hero #stat-pnl.loss { color: var(--hero-value-loss); }
 #stat-pnl-sub { display: flex; flex-wrap: wrap; gap: 6px; }
 .kpi-pill {
-  padding: 4px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--hero-pill-border);
   border-radius: var(--radius-pill);
   background: var(--hero-pill-bg);
-  box-shadow: var(--shadow-pill);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 650;
   color: var(--hero-pill-text);
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .kpi-pill strong { font-weight: 800; }
-/* 수익률 칸: 손실이면 빨강, 이익이면 초록 (흰 바탕 칸 안이라 진한 색 그대로) */
-.kpi-pill .profit { color: var(--profit-color); }
-.kpi-pill .loss { color: var(--loss-color); }
+/* 수익률 칸: 손실이면 연분홍 바탕 + 빨강, 이익이면 연초록 바탕 + 초록 (칸 오른쪽 끝까지 붙여요) */
+.kpi-pill :is(.profit, .loss) { margin: -2px -8px -2px 0; padding: 2px 9px; border-radius: var(--radius-pill); }
+.kpi-pill .profit { background: var(--hero-profit-chip); color: var(--profit-color); }
+.kpi-pill .loss { background: var(--hero-loss-chip); color: var(--loss-color); }
 .kpi-pill .fee { color: var(--hero-pill-text); }
 
 /* ---------- 첫 화면 격자 ---------- */
@@ -192,22 +203,21 @@ body {
 
 /* ---------- AI 리뷰 ---------- */
 .review-card { position: relative; overflow: hidden; background: var(--ai-card-bg); }
-.review-robot { position: absolute; top: 10px; right: 14px; width: clamp(64px, 7vw, 84px); height: auto; pointer-events: none; }
-.robot-floor { fill: var(--robot-shell-shade); opacity: 0.6; }
-.robot-shell { fill: var(--robot-shell); stroke: var(--robot-shell-shade); stroke-width: 1.5; }
-.robot-shade { fill: var(--robot-shell-shade); opacity: 0.55; }
-.robot-ear { fill: var(--robot-accent); }
-.robot-visor { fill: var(--robot-visor); }
-.robot-eye { fill: var(--robot-eye); }
-.robot-mouth { fill: none; stroke: var(--robot-eye); stroke-width: 2.6; stroke-linecap: round; }
-.robot-cheek { fill: var(--robot-cheek); opacity: 0.8; }
-.robot-accent { fill: var(--robot-accent); }
-.robot-accent-line { stroke: var(--robot-accent); stroke-width: 2.5; stroke-linecap: round; }
+.review-robot { position: absolute; top: 2px; right: 16px; z-index: 1; width: clamp(112px, 11vw, 150px); height: auto; filter: var(--robot-drop); pointer-events: none; }
+.robot-part { fill: url(#robotShellFill); stroke: var(--robot-outline); stroke-width: 1; }
+.robot-ear-inner { fill: var(--robot-ear-inner); }
+.robot-visor { fill: url(#robotVisorFill); }
+.robot-visor-gloss { fill: var(--robot-visor-gloss); }
+.robot-face { fill: none; stroke: var(--robot-eye); stroke-width: 3.4; stroke-linecap: round; }
+.robot-ball { fill: url(#robotBallFill); }
+.robot-gloss { fill: var(--robot-gloss); }
+.robot-antenna { stroke: var(--robot-shell-shade); stroke-width: 3; stroke-linecap: round; }
+.robot-ray { fill: none; stroke: var(--robot-ray); stroke-width: 4; stroke-linecap: round; }
 
-.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 96px; }
+.review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 160px; }
 .review-head .section-title { margin-bottom: 0; }
 .review-body { margin-top: 10px; }
-.review-headline { padding-right: 88px; font-size: clamp(18px, 1.5vw, 22px); font-weight: 800; line-height: 1.45; letter-spacing: -0.04em; color: var(--text-primary); }
+.review-headline { padding-right: 160px; font-size: clamp(18px, 1.5vw, 22px); font-weight: 800; line-height: 1.45; letter-spacing: -0.04em; color: var(--text-primary); }
 .review-empty { font-size: 14px; color: var(--text-secondary); }
 .review-cols { display: grid; gap: 10px; margin-top: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .review-col { font-family: var(--report-font); padding: 16px; border-radius: var(--radius-inner); background: var(--ai-col-bg); box-shadow: var(--shadow-inner-card); }
@@ -416,8 +426,10 @@ body {
   .stat-with-donut { flex-wrap: wrap; }
   .mini-donut { width: 44px; height: 44px; }
   .stat-icon-wrap { width: 30px; height: 30px; }
-  .review-robot { width: 56px; top: 8px; right: 8px; }
-  .review-head { padding-right: 60px; }
-  .review-headline { padding-right: 52px; }   /* 오른쪽 위 로봇과 겹치지 않게 */
+  .hero-coins { width: 28px; height: 28px; }
+  .kpi-pill { padding: 3px 10px; font-size: 12px; }
+  .review-robot { width: 78px; top: 4px; right: 6px; }
+  .review-head { padding-right: 80px; }
+  .review-headline { padding-right: 76px; }   /* 오른쪽 위 로봇과 겹치지 않게 */
   .stat-hero #stat-pnl { font-size: clamp(20px, 6vw, 26px); white-space: nowrap; }   /* 반 칸 폭에서 "원"만 다음 줄로 넘어가지 않게 */
 }
