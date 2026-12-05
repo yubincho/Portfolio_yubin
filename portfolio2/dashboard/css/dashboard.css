@@ -316,8 +316,8 @@ body {
 /* 리뷰를 펼쳐 카드가 길어지면(두 카드가 나란할 때만): 도넛을 크게 위에, 범례를 아래에 세로로 */
 @media (min-width: 1181px) {
   .top-grid.review-open .share-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 28px; }
-  .top-grid.review-open .share-card .share-box { width: min(100%, 300px); }
-  .top-grid.review-open .share-legend { width: min(100%, 300px); }
+  .top-grid.review-open .share-card .share-box { width: min(62%, 210px); }   /* 카드 폭의 62%까지, 가장 커도 210px (좁은 카드에서 너무 커지지 않게) */
+  .top-grid.review-open .share-legend { width: min(100%, 260px); }
 }
 .share-total { margin-top: 14px; text-align: center; font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
