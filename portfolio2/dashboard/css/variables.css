@@ -79,7 +79,10 @@
     --ai-bad-icon: #E5484D;
     --ai-next-border: #D5EDB6;
     --ai-next-icon: #5FA821;
-    --ai-quote-mark: #5FA821;
+    --ai-good-bg: #FAFDF7;        /* 세 칸 바탕 (시안에서 잰 색, 아주 연하게) */
+    --ai-bad-bg: #FDFBF9;
+    --ai-next-bg: #FAFDF7;
+    --ai-quote-mark: #86CD23;     /* 한 줄 요약 따옴표 (시안 색) */
 
     /* 08. 로봇 아이콘 (빛 선은 안 그려요) */
     --robot-shell: #FFFFFF;
