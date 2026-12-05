@@ -49,6 +49,8 @@
   // 표에 없는 새 코인은 이 색들 중 이 차트에서 아직 안 쓴 색을 받아요 (같은 차트 안에서 겹치지 않게)
   const EXTRA_COIN_COLORS = ["chart-extra-1", "chart-extra-2", "chart-extra-3", "chart-extra-4", "chart-extra-5"].map(token);
   const SHARE_OTHERS_COLOR = token("text-secondary");
+  // Chart.js가 고리 두께의 절반까지만 둥글게 해서, 큰 값을 주면 끝이 반원이 돼요
+  const ROUND_END = 999;
 
   const $ = (id) => document.getElementById(id);
   let data = null;
@@ -289,8 +291,10 @@
       type: "doughnut",
       data: {
         labels: ["이익", "손실"],
-        datasets: [{ data: [s.winCount, losses], backgroundColor: [token("winrate-win"), token("winrate-rest")],
-                     borderWidth: 0 }],
+        // 연회색은 고리 전체를 플러그인이 먼저 그리고, 진 매도 조각은 투명하게 둬요.
+        // 그래야 청록 조각만 양 끝이 둥글고, 두 조각이 만나는 곳에 틈이 생기지 않아요.
+        datasets: [{ data: [s.winCount, losses], backgroundColor: [token("winrate-win"), "transparent"],
+                     borderWidth: 0, borderRadius: (c) => (c.dataIndex === 0 ? ROUND_END : 0) }],
       },
       options: {
         maintainAspectRatio: false,
@@ -301,7 +305,28 @@
           tooltip: { callbacks: { label: (item) => `${item.label} ${item.raw}번` } },
         },
       },
+      plugins: [ringTrack(token("winrate-rest"))],
     });
+  }
+
+  /** 도넛 조각 아래에 고리 전체를 한 색으로 깔아요 (승률 도넛의 연회색 바탕) */
+  function ringTrack(color) {
+    return {
+      id: "ringTrack",
+      beforeDatasetsDraw(chart) {
+        const arc = chart.getDatasetMeta(0).data[0];
+        if (!arc) return;
+        const { x, y, innerRadius, outerRadius } = arc.getProps(["x", "y", "innerRadius", "outerRadius"], true);
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, outerRadius, 0, Math.PI * 2);
+        ctx.arc(x, y, innerRadius, 0, Math.PI * 2, true);   // 반대 방향으로 그려 가운데를 뚫어요
+        ctx.fill();
+        ctx.restore();
+      },
+    };
   }
 
   /** 막대 하나 = 한 칸. 이익 초록·손실 빨강, 표본 적은 칸은 흐리게 + "표본 적음"
