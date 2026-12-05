@@ -34,6 +34,10 @@
     --text-muted: #8492A6;
     --text-white: #FFFFFF;
     --base-font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;   /* 기본 글꼴 (예전 디자인 그대로) */
+    /* 카드 제목 (AI 매매 리뷰, 종목별 거래 비중, 승률 …): 모두 같은 글꼴 · 크기 · 굵기 */
+    --title-font: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --title-size: clamp(18px, 1.5vw, 21px);
+    --title-weight: 800;   /* 이 PC의 Pretendard는 700이 SemiBold로 그려져서, 시안처럼 굵게 보이는 800 */
     --report-font: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     --report-caption: #55657C;
     --report-ink: #0F1B2D;
