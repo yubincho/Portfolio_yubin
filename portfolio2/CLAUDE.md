@@ -208,7 +208,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
      [종목별 실현 손익 **표**(판 금액 순, 3회 미만 "표본 적음") | 월별 막대 + "기간 합계" | 최근 매도 내역(접힘: 날짜·종목·수량·매도 금액·손익·수익률 5건, 전체 보기: 시각·평균 매수가·판 가격 포함)],
      그 아래 수익 분석(보유 기간·요일·시간대, 기존 차트 규칙 그대로), 보유 코인. 제목 옆 ⓘ는 계산 기준(title).
      색·그림자는 전부 `css/variables.css` 변수 (dashboard.css·chat.css에 색 값 직접 쓰지 않기). 시안 미리보기 파일은 `dashboard/preview/`(커밋 안 함)
-     - (12-06 세부) 회색 글자는 모두 `--muted-weight`(600)로 굵게, 매도 횟수·평균 보유 기간 아이콘은 숫자 줄 오른쪽 + 강조 연두(모든 폭), 제목 아래 설명 한 줄(`.overview-desc`)
+     - (12-06 세부) 회색 글자는 모두 `--muted-weight`(600)로 굵게, 매도 횟수·평균 보유 기간 아이콘은 숫자 줄 오른쪽 + 강조 연두(모든 폭), 제목 아래 설명 한 줄(`.overview-desc`). 승률 고리는 모든 폭에서 오른쪽 세로 가운데(1400px 이하는 76px), 설명은 "/" 뒤에서만 줄바꿈
      - 카드 제목은 모두 `--title-font` · `--title-size` · `--title-weight: 800` (이 PC의 Pretendard는 700이 SemiBold로 그려짐)
      - 안 쓰게 된 파일(지울지 사용자가 정함): `dashboard/header-wave.svg`, `kpi-wave.svg`, `review-robot.png`, `bitAnalyzer_logo.jpg`(로고는 SVG 막대로), `js/node-background.js`(노드 배경 뺌). `docs/chat.png`는 예전 어두운 채팅창 캡처
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
