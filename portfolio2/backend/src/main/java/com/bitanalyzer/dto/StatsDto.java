@@ -39,16 +39,18 @@ public class StatsDto {
             long sellCount,
             BigDecimal winRatePct,
             BigDecimal realizedPnl,
-            BigDecimal returnRatePct
+            BigDecimal returnRatePct,
+            BigDecimal sellAmount        // 판 금액 합 (원). 거래 비중 도넛 차트용 (손익이 아니라 항상 0 이상)
     ) {}
 
-    /** 보유 기간별 통계 한 줄 */
+    /** 보유 기간별 통계 한 줄: 기간 안 매도를 그 투자의 보유 기간으로 묶음 (칸들의 손익 합 = 기간 실현 손익) */
     public record HoldPeriodStat(
-            String label,                // 1일 미만, 1일~1주, 1주~1개월, 1개월 이상
-            long cycleCount,
-            BigDecimal winRatePct,
-            BigDecimal realizedPnl,
-            BigDecimal avgReturnRatePct
+            String label,                // 1일 미만, 1일~1주, 1주~1개월, 1개월 이상, 아직 보유 중
+            long cycleCount,             // 이 칸의 투자 개수
+            long sellCount,              // 이 칸의 기간 안 매도 수 (표본 수)
+            BigDecimal winRatePct,       // 매도 기준 승률 (%)
+            BigDecimal realizedPnl,      // 기간 안 매도의 실현 손익 합 (원)
+            BigDecimal returnRatePct     // 실현 손익 ÷ 판 수량의 원가 (%) — 다른 차트와 같은 계산
     ) {}
 
     /** 최근 매도 한 건 */

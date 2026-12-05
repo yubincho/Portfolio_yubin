@@ -1,4 +1,4 @@
-// 숫자·날짜 표시 규칙 테스트 (가짜 숫자). 실행: dashboard 폴더에서 node --test tests
+// 숫자·날짜 표시 규칙 테스트 (가짜 숫자). 실행: dashboard 폴더에서 node --test tests/format.test.js
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const F = require("../js/format.js");
@@ -83,4 +83,19 @@ test("모두 표본 적음인지", () => {
   assert.equal(F.allSmallSample([1, 2, 1]), true);
   assert.equal(F.allSmallSample([1, 5]), false);
   assert.equal(F.allSmallSample([]), false);
+});
+
+test("거래 비중: 5조각 이하면 그대로, 큰 순서, % 합 100", () => {
+  const s = F.shareSlices([{ label: "A", value: 100 }, { label: "B", value: 300 }, { label: "C", value: 0 }]);
+  assert.deepEqual(s.map((x) => x.label), ["B", "A"]);          // 0원은 비중이 아니라서 빼요
+  assert.equal(s[0].pct, 75);
+  assert.equal(s.reduce((sum, x) => sum + x.pct, 0), 100);
+});
+
+test("거래 비중: 5조각이 넘으면 위 4개 + 기타", () => {
+  const items = [6, 5, 4, 3, 2, 1].map((v, i) => ({ label: `C${i}`, value: String(v) }));   // JSON 숫자가 글자여도
+  const s = F.shareSlices(items);
+  assert.deepEqual(s.map((x) => x.label), ["C0", "C1", "C2", "C3", F.OTHERS_LABEL]);
+  assert.equal(s[4].value, 3);                                   // 2 + 1
+  assert.ok(Math.abs(s.reduce((sum, x) => sum + x.pct, 0) - 100) < 1e-9);
 });

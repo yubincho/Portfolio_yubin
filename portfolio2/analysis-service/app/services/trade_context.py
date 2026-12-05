@@ -1,8 +1,9 @@
 """
 리뷰 재료 만들기 (pandas)
 
-DB에서 기간 안의 매도(trade_sell)와 끝난 투자 기간(trade_cycle)을 읽어서
-LLM에게 줄 "요약 숫자"를 만들어.
+DB에서 기간 안의 매도(trade_sell)를 읽어서 LLM에게 줄 "요약 숫자"를 만들어.
+매도마다 그 매도가 속한 투자(trade_cycle)의 보유 시간을 붙여서, 보유 기간별도 "기간 안 매도"만 더해요.
+(예전에는 기간 안에 끝난 투자의 전체 손익을 더해서, 기간 전에 판 손익이 섞였어요. Spring 보유 기간별 API와 같은 기준)
 
 Spring 통계 API와 겹치는 숫자(승률, 코인별 손익)도 있지만,
 여기서는 SQL로 하기 번거로운 것들을 pandas로 더 계산.
@@ -21,6 +22,8 @@ from app.core.database import get_connection
 KST = ZoneInfo("Asia/Seoul")
 WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"]
 HOLD_BUCKETS = [(86400, "1일 미만"), (604800, "1일~1주"), (2592000, "1주~1개월"), (float("inf"), "1개월 이상")]
+# 아직 다 팔지 않은 투자(일부만 판 매도)는 보유 기간이 정해지지 않아서 따로 묶어요 (Spring과 같은 이름)
+HOLDING_LABEL = "아직 보유 중"
 
 
 # ---------- DB 읽기 ----------
@@ -32,30 +35,21 @@ def _query(sql: str, params: tuple) -> pd.DataFrame:
         return pd.DataFrame(cur.fetchall(), columns=columns)
 
 
-def load_trades(from_date: date, to_date: date) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """기간(한국 시간, 양 끝 포함) 안의 매도와 끝난 투자 기간"""
+def load_trades(from_date: date, to_date: date) -> pd.DataFrame:
+    """기간(한국 시간, 양 끝 포함) 안의 매도 + 그 매도가 속한 투자의 보유 시간(cycle_hold_seconds, 다 안 팔았으면 None)"""
     start = datetime.combine(from_date, time.min, tzinfo=KST)
     end = datetime.combine(to_date + timedelta(days=1), time.min, tzinfo=KST)
-
-    sells = _query(
+    return _query(
         """
-        SELECT market, sold_at, realized_pnl, cost_amount, return_rate, fee_krw, win
-        FROM trade_sell
-        WHERE sold_at >= %s AND sold_at < %s
-        ORDER BY sold_at
+        SELECT s.market, s.cycle_no, s.sold_at, s.realized_pnl, s.cost_amount, s.return_rate, s.fee_krw, s.win,
+               CASE WHEN c.closed THEN c.hold_seconds END AS cycle_hold_seconds
+        FROM trade_sell s
+        LEFT JOIN trade_cycle c ON c.market = s.market AND c.cycle_no = s.cycle_no
+        WHERE s.sold_at >= %s AND s.sold_at < %s
+        ORDER BY s.sold_at
         """,
         (start, end),
     )
-    cycles = _query(
-        """
-        SELECT market, hold_seconds, realized_pnl, return_rate, win
-        FROM trade_cycle
-        WHERE closed = true AND win IS NOT NULL
-          AND ended_at >= %s AND ended_at < %s
-        """,
-        (start, end),
-    )
-    return sells, cycles
 
 
 # ---------- 계산 (DB 없이 테스트할 수 있게 분리) ----------
@@ -102,7 +96,7 @@ def _group(df: pd.DataFrame, key: str) -> list[dict]:
     ]
 
 
-def build_context(sells: pd.DataFrame, cycles: pd.DataFrame) -> dict:
+def build_context(sells: pd.DataFrame) -> dict:
     """LLM에게 줄 요약 숫자. 매도가 없으면 sell_count = 0 만 돌려줘."""
     if sells.empty:
         return {"sell_count": 0}
@@ -141,25 +135,35 @@ def build_context(sells: pd.DataFrame, cycles: pd.DataFrame) -> dict:
         "by_hour": _group(sells, "hour"),
     }
 
-    if not cycles.empty:
-        cycles = cycles.copy()
-        cycles["hold_seconds"] = cycles["hold_seconds"].astype(float)
-        cycles["realized_pnl"] = cycles["realized_pnl"].astype(float)
-        cycles["win"] = cycles["win"].astype(bool)
-        cycles["hold_period"] = cycles["hold_seconds"].map(
-            lambda s: next(label for limit, label in HOLD_BUCKETS if s < limit))
-        context["by_hold_period"] = [
-            {
-                "hold_period": label,
-                "cycle_count": int((g := cycles[cycles["hold_period"] == label]).shape[0]),
-                "win_rate_pct": _pct(g["win"].sum(), len(g)),
-                "realized_pnl": _won(g["realized_pnl"].sum()),
-            }
-            for _, label in HOLD_BUCKETS
-            if (cycles["hold_period"] == label).any()
-        ]
+    if "cycle_hold_seconds" in sells:
+        context["by_hold_period"] = _by_hold_period(sells)
 
     return context
+
+
+def _hold_label(seconds) -> str:
+    if seconds is None or pd.isna(seconds):
+        return HOLDING_LABEL
+    return next(label for limit, label in HOLD_BUCKETS if float(seconds) < limit)
+
+
+def _by_hold_period(sells: pd.DataFrame) -> list[dict]:
+    """기간 안 매도를 그 매도가 속한 투자의 보유 기간으로 묶어요. 손익 합 = 기간 전체 손익"""
+    hold = sells["cycle_hold_seconds"].map(_hold_label)
+    order = [label for _, label in HOLD_BUCKETS] + [HOLDING_LABEL]
+    rows = []
+    for label in order:
+        g = sells[hold == label]
+        if g.empty:
+            continue
+        rows.append({
+            "hold_period": label,
+            "cycle_count": int(g[["market", "cycle_no"]].drop_duplicates().shape[0]),
+            "sell_count": int(len(g)),
+            "win_rate_pct": _pct(g["win"].sum(), len(g)),
+            "realized_pnl": _won(g["realized_pnl"].sum()),
+        })
+    return rows
 
 
 # ---------- 프롬프트용 보기 (v2부터 사용) ----------
@@ -250,10 +254,11 @@ def to_prompt_view(context: dict) -> dict:
     }
 
     if "by_hold_period" in context:
-        view["보유 기간별 (처음 사서 다 팔 때까지)"] = [
+        view["보유 기간별 (기간 안 매도를 그 투자의 보유 기간으로 묶음)"] = [
             {
                 "보유 기간": r["hold_period"],
-                "투자 횟수": _fmt_count(r["cycle_count"]),
+                "매도 횟수": _fmt_count(r["sell_count"]),
+                "투자 개수": f"{r['cycle_count']}개",
                 "승률": _fmt_rate(r["win_rate_pct"]),
                 "실현 손익": _fmt_pnl(r["realized_pnl"]),
             }

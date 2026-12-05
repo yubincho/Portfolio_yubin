@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,5 +86,60 @@ class StatsServiceTest {
     @Test
     void 손익에서_뺀_매도가_없으면_lastExcludedSellDate는_null() {
         assertThat(service.summary(FROM, TO).lastExcludedSellDate()).isNull();
+    }
+
+    // ---------- 보유 기간별 (기간 안 매도만 더함) ----------
+
+    private static TradeSellRepository.HoldPeriodRow holdRow(int bucket, long cycles, long sellCount, long wins,
+                                                            String pnl, String cost) {
+        TradeSellRepository.HoldPeriodRow r = mock(TradeSellRepository.HoldPeriodRow.class);
+        when(r.getBucket()).thenReturn(bucket);
+        when(r.getCycleCount()).thenReturn(cycles);
+        when(r.getSellCount()).thenReturn(sellCount);
+        when(r.getWinCount()).thenReturn(wins);
+        when(r.getRealizedPnl()).thenReturn(new BigDecimal(pnl));
+        when(r.getCostAmount()).thenReturn(new BigDecimal(cost));
+        return r;
+    }
+
+    @Test
+    void 보유_기간별은_매도_기준_승률과_원가_대비_수익률을_쓰고_아직_보유_중_칸도_있다() {
+        // 가짜 줄은 when(...) 밖에서 먼저 만들어요 (안에서 만들면 Mockito가 "설정이 안 끝났다"고 실패해요)
+        List<TradeSellRepository.HoldPeriodRow> rows0 = List.of(
+                holdRow(1, 2, 3, 1, "-300", "10000"),
+                holdRow(5, 1, 1, 1, "50", "1000"));
+        when(sells.groupByHoldPeriod(any(), any())).thenReturn(rows0);
+
+        List<StatsDto.HoldPeriodStat> rows = service.byHoldPeriod(FROM, TO);
+
+        assertThat(rows).extracting(StatsDto.HoldPeriodStat::label).containsExactly("1일 미만", "아직 보유 중");
+        StatsDto.HoldPeriodStat first = rows.get(0);
+        assertThat(first.cycleCount()).isEqualTo(2);
+        assertThat(first.sellCount()).isEqualTo(3);
+        assertThat(first.winRatePct()).isEqualByComparingTo("33.33");     // 매도 3번 중 1번
+        assertThat(first.returnRatePct()).isEqualByComparingTo("-3.00");  // -300 ÷ 10,000
+    }
+
+    @Test
+    void 보유_기간별_손익_합은_기간_요약의_실현_손익과_같다() {
+        // 요약과 보유 기간별이 같은 "기간 안 매도"를 더하는지: 저장소가 준 칸들의 합을 그대로 돌려주는지 확인
+        TradeSellRepository.SummaryRow summary = mock(TradeSellRepository.SummaryRow.class);
+        when(summary.getSellCount()).thenReturn(4L);
+        when(summary.getWinCount()).thenReturn(2L);
+        when(summary.getRealizedPnl()).thenReturn(new BigDecimal("-250"));
+        when(summary.getCostAmount()).thenReturn(new BigDecimal("11000"));
+        when(summary.getFeeKrw()).thenReturn(BigDecimal.ONE);
+        when(sells.summarize(any(), any())).thenReturn(summary);
+        List<TradeSellRepository.HoldPeriodRow> holdRows = List.of(
+                holdRow(1, 2, 3, 1, "-300", "10000"),
+                holdRow(4, 1, 1, 1, "50", "1000"));
+        when(sells.groupByHoldPeriod(any(), any())).thenReturn(holdRows);
+
+        BigDecimal holdSum = service.byHoldPeriod(FROM, TO).stream()
+                .map(StatsDto.HoldPeriodStat::realizedPnl).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long sellSum = service.byHoldPeriod(FROM, TO).stream().mapToLong(StatsDto.HoldPeriodStat::sellCount).sum();
+
+        assertThat(holdSum).isEqualByComparingTo(service.summary(FROM, TO).realizedPnl());
+        assertThat(sellSum).isEqualTo(service.summary(FROM, TO).sellCount());
     }
 }

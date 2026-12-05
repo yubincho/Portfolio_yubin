@@ -30,13 +30,6 @@ public interface TradeCycleRepository extends JpaRepository<TradeCycle, Long> {
         BigDecimal getAvgHoldSeconds();
     }
 
-    interface HoldPeriodRow {
-        Integer getBucket();          // 1: 1일 미만, 2: 1일~1주, 3: 1주~1개월, 4: 1개월 이상
-        Long getCycleCount();
-        Long getWinCount();
-        BigDecimal getRealizedPnl();
-        BigDecimal getAvgReturnRate();
-    }
 
 
     // ---------- 통계 쿼리 ----------
@@ -52,23 +45,4 @@ public interface TradeCycleRepository extends JpaRepository<TradeCycle, Long> {
               AND ended_at >= :from AND ended_at < :to
             """, nativeQuery = true)
     CycleSummaryRow summarizeClosed(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
-
-    /** 보유 기간별 승률 */
-    @Query(value = """
-            SELECT CASE WHEN hold_seconds < 86400   THEN 1
-                        WHEN hold_seconds < 604800  THEN 2
-                        WHEN hold_seconds < 2592000 THEN 3
-                        ELSE 4 END                                 AS "bucket",
-                   COUNT(*)                                        AS "cycleCount",
-                   COALESCE(SUM(CASE WHEN win THEN 1 ELSE 0 END), 0) AS "winCount",
-                   COALESCE(SUM(realized_pnl), 0)                  AS "realizedPnl",
-                   COALESCE(AVG(return_rate), 0)                   AS "avgReturnRate"
-            FROM trade_cycle
-            WHERE closed = true AND win IS NOT NULL
-              AND ended_at >= :from AND ended_at < :to
-            GROUP BY 1
-            ORDER BY 1
-            """, nativeQuery = true)
-    List<HoldPeriodRow> groupByHoldPeriod(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
-
 }

@@ -97,6 +97,15 @@
   pointer-events: none;
 }
 .slot-tip[hidden] { display: none; }
+/* 종목별 거래 비중 도넛 + 옆 목록 */
+.share-wrap { display: flex; align-items: center; gap: 16px; }
+.share-box { flex: 1 1 auto; min-width: 0; }
+.share-legend { flex: 0 0 auto; display: grid; gap: 6px; font-size: 13px; }
+.share-item { display: flex; align-items: center; gap: 8px; }
+.share-pct { margin-left: auto; padding-left: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* 승률 카드 안 작은 도넛 */
+.stat-with-donut { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mini-donut { position: relative; flex: 0 0 auto; width: 64px; height: 64px; }
 .chart-empty { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 14px; }
 
 /* 표: 좁은 화면에서는 가로로 밀어서 봐요 */
@@ -163,5 +172,7 @@ body { padding-bottom: 96px; }
   .chat-toggle { right: 14px; bottom: 14px; padding: 14px; }
   .chat-toggle-text { display: none; }
   .chart-box { height: 240px; }
+  .share-wrap { flex-direction: column; align-items: stretch; }
+  .share-box { height: 220px; }
   .card { padding: 14px; }
 }

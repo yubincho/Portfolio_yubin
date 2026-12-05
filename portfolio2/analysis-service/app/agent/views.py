@@ -109,18 +109,20 @@ def dashboard_view(d: dict) -> dict:
         "월별": [_group(r, "월") for r in d["byMonth"]] or NO_SELLS,
         "요일별": [_group(r, "요일") for r in d["byWeekday"]] or NO_SELLS,
         "시간대별 (한국 시간)": [_group(r, "시간대") for r in d["byHour"]] or NO_SELLS,
-        "보유 기간별 (처음 사서 다 팔 때까지)": [
+        # 기간 안 매도를 그 매도가 속한 투자의 보유 기간으로 묶어요 (칸들의 손익 합 = 기간 실현 손익)
+        "보유 기간별 (기간 안 매도를 그 투자의 보유 기간으로 묶음)": [
             {
                 "보유 기간": r["label"],
-                "투자 횟수": _fmt_count(r["cycleCount"]),
-                "이긴 횟수": f"{_wins_losses(r['cycleCount'], r['winRatePct'])[0]}회",
-                "진 횟수": f"{_wins_losses(r['cycleCount'], r['winRatePct'])[1]}회",
+                "매도 횟수": _fmt_count(r["sellCount"]),
+                "투자 개수": f"{r['cycleCount']}개",
+                "이긴 횟수": f"{_wins_losses(r['sellCount'], r['winRatePct'])[0]}회",
+                "진 횟수": f"{_wins_losses(r['sellCount'], r['winRatePct'])[1]}회",
                 "승률": _fmt_rate(float(r["winRatePct"])),
                 "실현 손익": _fmt_pnl(_won(r["realizedPnl"])),
-                "평균 수익률": _fmt_return(float(r["avgReturnRatePct"])),
+                "수익률": _fmt_return(float(r["returnRatePct"])),
             }
             for r in d["byHoldPeriod"]
-        ] or "이 기간에 끝난 투자가 없어요",
+        ] or NO_SELLS,
         "기간 안 최근 매도": [
             {
                 "코인": _coin(t["market"]),

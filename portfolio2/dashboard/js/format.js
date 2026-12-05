@@ -131,9 +131,33 @@
     return counts.length > 0 && counts.every(isSmallSample);
   }
 
+  const MAX_PIE_SLICES = 5;      // 조각이 이보다 많으면 위 4개 + "기타"로 묶어요
+  const OTHERS_LABEL = "기타";
+
+  /** 비중 도넛 조각: [{label, value}] → [{label, value, pct}] (큰 순서).
+   *  0 이하 값은 비중이 될 수 없어서 빼요 (손익처럼 음수가 될 수 있는 값은 도넛에 쓰지 않아요) */
+  function shareSlices(items, maxSlices = MAX_PIE_SLICES) {
+    const positive = items.filter((i) => Number(i.value) > 0)
+      .map((i) => ({ label: i.label, value: Number(i.value) }))
+      .sort((a, b) => b.value - a.value);
+    const total = positive.reduce((sum, i) => sum + i.value, 0);
+    let slices = positive;
+    if (positive.length > maxSlices) {
+      const top = positive.slice(0, maxSlices - 1);
+      const rest = positive.slice(maxSlices - 1).reduce((sum, i) => sum + i.value, 0);
+      slices = [...top, { label: OTHERS_LABEL, value: rest }];
+    }
+    return slices.map((s) => ({ ...s, pct: total ? (s.value / total) * 100 : 0 }));
+  }
+
+  /** 여러 줄의 손익 합 (차트 합 = 총손익 확인용) */
+  function sumPnl(rows) {
+    return rows.reduce((sum, r) => sum + Number(r.realizedPnl), 0);
+  }
+
   const api = { MIN_SAMPLE, MINUS, signedWon, compactWon, won, signedPct, pct, tone, isSmallSample, holdText,
                 kstDateTime, coin, quantity, WEEKDAY_LABELS, monthSlots, weekdaySlots, hourSlots, fillSlots,
-                allSmallSample };
+                allSmallSample, MAX_PIE_SLICES, OTHERS_LABEL, shareSlices, sumPnl };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BA_FORMAT = api;
 })(typeof window !== "undefined" ? window : globalThis);

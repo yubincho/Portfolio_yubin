@@ -44,8 +44,8 @@ def _prompt_template(version: str) -> str:
 
 def create_review(req: ReviewRequest, prompt_version: str = REVIEW_PROMPT_VERSION) -> ReviewResponse:
     """prompt_version은 v1/v2 비교 스크립트에서만 바꿔요. API는 .env 설정을 따라요."""
-    sells, cycles = load_trades(req.from_date, req.to_date)
-    context = build_context(sells, cycles)
+    sells = load_trades(req.from_date, req.to_date)
+    context = build_context(sells)
     now = datetime.now(ZoneInfo("Asia/Seoul"))
 
     # 매도가 없으면 LLM을 부르지 않아요 (돈과 시간 아끼기)

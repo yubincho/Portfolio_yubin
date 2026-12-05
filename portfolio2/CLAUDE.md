@@ -53,10 +53,10 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `AgentServiceTest` (7개, 거절 이유·걸린 시간 포함), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
   - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
-  - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
+  - `StatsServiceTest` (6개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로, 보유 기간별 칸 이름·매도 기준 승률·합 = 요약 손익)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 208개)
-- 대시보드 숫자 표시 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js` (8개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 211개)
+- 대시보드 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js tests/totals.test.js` (숫자 표시·도넛 조각 15개 + data.json 두 기간의 "모든 차트 손익 합 = 총손익"·판 금액 4개. data.json을 다시 만든 뒤에 돌려요)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -186,8 +186,12 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - ✅ 통계 화면 (12-05): `data/dashboard.json`만 읽음(서버 안 부름), Chart.js CDN 하나, 기간 탭·요약 카드·차트 5개·최근 매도·보유 코인·AI 리뷰(stale 표시), 채팅은 오른쪽 아래 버튼. 캡처 `docs/dashboard.png`, `docs/chat.png`
      - data.json에 없어서 안 보여 주는 것: 보유 코인 지금 가격·평가 손익
      - 월(기간 안 첫 매도 달~기간 끝)·요일 7칸·시간 24칸: 매도 없는 칸은 비워 둠(0 아님), 모두 표본 적음이면 제목 옆에 한 번
-   - 확인만 하고 아직 안 고침 (12-05, 사용자가 방법 정함): 보유 기간 차트는 기간 안에 끝난 투자의 '전체' 손익이라
-     기간 전 매도가 섞임 ("최근 1년"에서 XRP cycle1의 2025-07-18 매도 1건 → 합계가 총손익과 다름)
+   - ✅ 보유 기간 차트 방법 1 (12-05): 기간 안 매도만 더하고, 칸은 그 매도가 속한 투자의 보유 기간 (trade_sell ⨝ trade_cycle).
+     다 팔지 않은 투자의 매도는 "아직 보유 중" 칸. `HoldPeriodStat`은 `cycleCount, sellCount, winRatePct(매도 기준), realizedPnl, returnRatePct(손익÷원가)`.
+     같은 기준을 리뷰 입력(trade_context)·에이전트 도구 글자(views.py)에도 적용. 평균 보유 기간 카드는 그대로 "끝난 투자 기준"
+     (예전: 기간 안에 끝난 투자의 '전체' 손익이라 기간 전 매도가 섞였음 → 1년 탭에서 합계 ≠ 총손익)
+   - ✅ 도넛 2개 (12-05): 종목별 거래 비중(판 금액 = Spring 그룹 통계의 `sellAmount`, 5조각 넘으면 위 4개 + 기타), 승률 카드 안 이긴/진 매도. 손익은 도넛 금지
+     캡처 `docs/dashboard.png`(최근 1년), `docs/dashboard-all.png`(전체)
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)

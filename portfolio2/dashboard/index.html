@@ -39,10 +39,14 @@
         <p id="stat-pnl" class="stat-value">–</p>
         <p id="stat-pnl-sub" class="stat-sub"></p>
       </div>
-      <div class="card stat">
-        <p class="stat-label">승률</p>
-        <p id="stat-win" class="stat-value">–</p>
-        <p id="stat-win-sub" class="stat-sub"></p>
+      <div class="card stat stat-with-donut">
+        <div class="min-w-0">
+          <p class="stat-label">승률</p>
+          <p id="stat-win" class="stat-value">–</p>
+          <p id="stat-win-sub" class="stat-sub"></p>
+        </div>
+        <!-- 이긴 매도(초록) / 진 매도(빨강) 비율 -->
+        <div class="mini-donut"><canvas id="chart-winloss" role="img" aria-label="이긴 매도와 진 매도 비율 도넛 차트"></canvas></div>
       </div>
       <div class="card stat">
         <p class="stat-label">매도 횟수</p>
@@ -82,14 +86,21 @@
         <div class="chart-box"><canvas id="chart-market" role="img" aria-label="종목별 실현 손익 막대 차트"></canvas></div>
       </figure>
       <figure class="card">
-        <figcaption class="section-title">보유 기간별 실현 손익 <span class="hint">(처음 사서 다 팔 때까지)</span></figcaption>
+        <figcaption class="section-title">종목별 거래 비중 <span class="hint">(판 금액 기준)</span></figcaption>
+        <div class="share-wrap">
+          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas></div>
+          <ul id="share-legend" class="share-legend" aria-label="종목별 비중"></ul>
+        </div>
+      </figure>
+      <figure class="card">
+        <figcaption class="section-title">보유 기간별 실현 손익 <span class="hint">(기간 안에 판 매도를 투자의 보유 기간별로 묶음)</span></figcaption>
         <div class="chart-box"><canvas id="chart-hold" role="img" aria-label="보유 기간별 실현 손익 막대 차트"></canvas></div>
       </figure>
       <figure class="card">
         <figcaption class="section-title">요일별 실현 손익 <span class="hint">(한국 시간, 빈 칸은 매도 없음)</span></figcaption>
         <div class="chart-box"><canvas id="chart-weekday" role="img" aria-label="요일별 실현 손익 막대 차트"></canvas></div>
       </figure>
-      <figure class="card">
+      <figure class="card lg:col-span-2">
         <figcaption class="section-title">시간대별 실현 손익 <span class="hint">(한국 시간 0~23시, 빈 칸은 매도 없음)</span></figcaption>
         <div class="chart-box"><canvas id="chart-hour" role="img" aria-label="시간대별 실현 손익 막대 차트"></canvas></div>
       </figure>

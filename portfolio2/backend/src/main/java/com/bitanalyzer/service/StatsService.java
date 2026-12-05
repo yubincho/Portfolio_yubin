@@ -35,7 +35,7 @@ public class StatsService {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final String[] WEEKDAYS = {"", "월", "화", "수", "목", "금", "토", "일"};
-    private static final String[] HOLD_LABELS = {"", "1일 미만", "1일~1주", "1주~1개월", "1개월 이상"};
+    private static final String[] HOLD_LABELS = {"", "1일 미만", "1일~1주", "1주~1개월", "1개월 이상", "아직 보유 중"};
     private static final int MAX_RECENT = 100;
     private static final int DASHBOARD_RECENT = 20;
 
@@ -97,15 +97,17 @@ public class StatsService {
                 .toList();
     }
 
+    /** 보유 기간별: 기간 안 매도만 더해요 (기간 전에 판 손익이 섞이지 않게). 칸은 그 매도가 속한 투자의 보유 기간 */
     public List<StatsDto.HoldPeriodStat> byHoldPeriod(LocalDate from, LocalDate to) {
         Period p = period(from, to);
-        return tradeCycleRepository.groupByHoldPeriod(p.start(), p.end()).stream()
+        return tradeSellRepository.groupByHoldPeriod(p.start(), p.end()).stream()
                 .map(r -> new StatsDto.HoldPeriodStat(
                         HOLD_LABELS[r.getBucket()],
                         r.getCycleCount(),
-                        pct(BigDecimal.valueOf(r.getWinCount()), BigDecimal.valueOf(r.getCycleCount())),
+                        r.getSellCount(),
+                        pct(BigDecimal.valueOf(r.getWinCount()), BigDecimal.valueOf(r.getSellCount())),
                         r.getRealizedPnl(),
-                        r.getAvgReturnRate().multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP)))
+                        pct(r.getRealizedPnl(), r.getCostAmount())))
                 .toList();
     }
 
@@ -183,13 +185,13 @@ public class StatsService {
     private StatsDto.GroupStat toGroupStat(TradeSellRepository.TextGroupRow r, String label) {
         return new StatsDto.GroupStat(r.getGroupKey(), label, r.getSellCount(),
                 pct(BigDecimal.valueOf(r.getWinCount()), BigDecimal.valueOf(r.getSellCount())),
-                r.getRealizedPnl(), pct(r.getRealizedPnl(), r.getCostAmount()));
+                r.getRealizedPnl(), pct(r.getRealizedPnl(), r.getCostAmount()), r.getSellAmount());
     }
 
     private StatsDto.GroupStat toGroupStat(TradeSellRepository.NumberGroupRow r, String label) {
         return new StatsDto.GroupStat(String.valueOf(r.getGroupKey()), label, r.getSellCount(),
                 pct(BigDecimal.valueOf(r.getWinCount()), BigDecimal.valueOf(r.getSellCount())),
-                r.getRealizedPnl(), pct(r.getRealizedPnl(), r.getCostAmount()));
+                r.getRealizedPnl(), pct(r.getRealizedPnl(), r.getCostAmount()), r.getSellAmount());
     }
 
     private StatsDto.RecentTrade toRecentTrade(TradeSell s) {

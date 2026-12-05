@@ -27,7 +27,13 @@
   const ALWAYS_SHOW_LABELS = 7;         // 요일 7칸처럼 이 수 이하면 이름을 모두 보여 줘요
   const VALUE_LABEL_PADDING = 44;       // 막대 위·아래 숫자(세워 쓸 때 포함) 자리
   const LABEL_GAP = 4;       // 막대 끝과 숫자 사이 간격(px)
+  const VALUE_LABEL_FONT = "600 11px -apple-system, 'Malgun Gothic', sans-serif";
+  const ROTATED_ROOM_FACTOR = 1.6;      // 세워 쓴 숫자 자리를 위해 값 축을 넓힐 때의 여유
   const INSIDE_LABEL_COLOR = "#1a1206";   // 막대 안쪽에 쓰는 숫자 색 (밝은 막대 위에서 잘 보이게)
+  // 거래 비중 도넛 색: 이익·손실 색(초록·빨강)과 헷갈리지 않는 색만 써요
+  const SHARE_COLORS = ["#ff8a1f", "#5b8def", "#b48cf2", "#f5b84b", "#4fc3d9"];   // 최대 5조각
+  const SHARE_OTHERS_COLOR = "#6b7383";
+  const MIN_SLICE_LABEL_PCT = 8;   // 이보다 작은 조각은 도넛 위에 글자를 안 쓰고 옆 목록에만
 
   const $ = (id) => document.getElementById(id);
   let data = null;
@@ -94,6 +100,7 @@
     setValue("stat-win", s.sellCount ? F.pct(s.winRatePct) : "없음");
     $("stat-win-sub").textContent = `${s.sellCount}번 중 ${s.winCount}번 이익` +
       (F.isSmallSample(s.sellCount) ? ` · ${SMALL_LABEL}` : "");
+    winLossDonut(s);
 
     setValue("stat-sells", `${s.sellCount.toLocaleString("ko-KR")}회`);
     $("stat-sells-sub").textContent = `끝난 투자 ${s.closedCycleCount}회 (처음 사서 다 팔 때까지)`;
@@ -166,11 +173,118 @@
       .sort((a, b) => b.row.pnl - a.row.pnl), { horizontal: true });
     barChart("chart-weekday", slots(F.weekdaySlots(), stats.byWeekday));
     barChart("chart-hour", slots(F.hourSlots(), stats.byHour));
+    // 보유 기간별: 기간 안 매도를 그 매도가 속한 투자의 보유 기간으로 묶음 (칸들의 손익 합 = 총손익)
     barChart("chart-hold", stats.byHoldPeriod.map((r) => ({
       label: r.label,
-      row: { pnl: r.realizedPnl, count: r.cycleCount, win: r.winRatePct, ret: r.avgReturnRatePct,
-             unit: "투자", retLabel: "평균 수익률" },
+      row: { ...group(r), extra: `투자 ${r.cycleCount}개` },
     })));
+    marketShareChart(stats.byMarket);
+  }
+
+  // ---------- 도넛 (비중만. 손익처럼 음수가 될 수 있는 값은 도넛으로 그리지 않아요) ----------
+
+  /** 종목별 거래 비중: 판 금액(원) 기준. 5조각이 넘으면 위 4개 + 기타 */
+  function marketShareChart(byMarket) {
+    const canvas = $("chart-share");
+    const box = canvas.parentElement;
+    if (charts["chart-share"]) charts["chart-share"].destroy();
+    box.querySelectorAll(".chart-empty").forEach((n) => n.remove());
+    const legend = $("share-legend");
+    legend.replaceChildren();
+
+    const slices = F.shareSlices(byMarket.map((r) => ({ label: r.label, value: r.sellAmount })));
+    canvas.hidden = slices.length === 0;
+    if (!slices.length || typeof Chart === "undefined") {
+      box.appendChild(make("div", "chart-empty", slices.length ? "차트 라이브러리를 불러오지 못했어요 (인터넷 연결 확인)"
+        : "이 기간에는 매도 기록이 없어요"));
+      return;
+    }
+    const colors = slices.map((s, i) => (s.label === F.OTHERS_LABEL ? SHARE_OTHERS_COLOR : SHARE_COLORS[i % SHARE_COLORS.length]));
+
+    charts["chart-share"] = new Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels: slices.map((s) => s.label),
+        datasets: [{ data: slices.map((s) => s.value), backgroundColor: colors, borderColor: "#171a21", borderWidth: 2 }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: false,
+        cutout: "55%",
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (item) => `${slices[item.dataIndex].label} ${shareText(slices[item.dataIndex].pct)} · 판 금액 ${F.won(slices[item.dataIndex].value)}`,
+            },
+          },
+        },
+      },
+      plugins: [sliceLabels(slices)],
+    });
+
+    // 작은 조각은 도넛 위에 글자가 안 들어가서, 옆 목록에 모든 조각의 이름과 %를 써요
+    slices.forEach((s, i) => {
+      const item = make("li", "share-item");
+      const swatch = make("i", "swatch");
+      swatch.style.background = colors[i];
+      item.append(swatch, make("span", null, s.label), make("span", "share-pct", shareText(s.pct)));
+      legend.appendChild(item);
+    });
+  }
+
+  function shareText(pct) {
+    return `${pct.toFixed(1)}%`;
+  }
+
+  /** 조각 가운데에 "BTC 42.1%" (너무 작은 조각은 목록에만) */
+  function sliceLabels(slices) {
+    return {
+      id: "sliceLabels",
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = INSIDE_LABEL_COLOR;
+        chart.getDatasetMeta(0).data.forEach((arc, i) => {
+          if (slices[i].pct < MIN_SLICE_LABEL_PCT) return;
+          const { x, y } = arc.tooltipPosition();
+          ctx.font = "600 11px -apple-system, 'Malgun Gothic', sans-serif";
+          ctx.fillText(slices[i].label, x, y - 7);
+          ctx.font = "500 11px -apple-system, 'Malgun Gothic', sans-serif";
+          ctx.fillText(shareText(slices[i].pct), x, y + 7);
+        });
+        ctx.restore();
+      },
+    };
+  }
+
+  /** 승률 카드 안 작은 도넛: 이긴 매도(초록) / 진 매도(빨강) */
+  function winLossDonut(s) {
+    const canvas = $("chart-winloss");
+    if (charts["chart-winloss"]) charts["chart-winloss"].destroy();
+    const losses = s.sellCount - s.winCount;
+    canvas.hidden = s.sellCount === 0 || typeof Chart === "undefined";
+    if (canvas.hidden) return;
+    canvas.setAttribute("aria-label", `매도 ${s.sellCount}번 중 이익 ${s.winCount}번, 손실 ${losses}번`);
+    charts["chart-winloss"] = new Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels: ["이익", "손실"],
+        datasets: [{ data: [s.winCount, losses], backgroundColor: [COLORS.profit, COLORS.loss],
+                     borderColor: "#171a21", borderWidth: 2 }],
+      },
+      options: {
+        maintainAspectRatio: false,
+        animation: false,
+        cutout: "62%",
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: (item) => `${item.label} ${item.raw}번` } },
+        },
+      },
+    });
   }
 
   /** 막대 하나 = 한 칸. 이익 초록·손실 빨강, 표본 적은 칸은 흐리게 + "표본 적음"
@@ -239,6 +353,38 @@
       },
       plugins: [valueLabels(slots, horizontal), emptySlotTip(slots, box, horizontal)],
     });
+    if (!horizontal) makeRoomForRotatedLabels(charts[canvasId], slots);
+  }
+
+  /** 세워 쓴 숫자가 짧은 막대 바깥으로 나가 축 이름과 겹치면, 값 축을 그만큼 넓혀요 (한 번만 다시 그려요) */
+  function makeRoomForRotatedLabels(chart, slots) {
+    const area = chart.chartArea;
+    const scale = chart.scales.y;
+    if (!area || !scale) return;
+    const slotWidth = (area.right - area.left) / slots.length;
+    const unitsPerPx = (scale.max - scale.min) / (area.bottom - area.top);
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = VALUE_LABEL_FONT;
+    let min = scale.min;
+    let max = scale.max;
+    chart.getDatasetMeta(0).data.forEach((bar, i) => {
+      const r = slots[i].row;
+      if (!r) return;
+      const width = ctx.measureText(F.compactWon(r.pnl)).width;
+      const rotated = width + LABEL_GAP > slotWidth;
+      const inside = Math.abs(bar.y - bar.base) > width + LABEL_GAP * 2;
+      if (!rotated || inside) return;
+      // 축을 넓히면 1px이 나타내는 값도 커져서, 넉넉하게 더 잡아요
+      const need = (width + LABEL_GAP * 2) * unitsPerPx * ROTATED_ROOM_FACTOR;
+      if (r.pnl < 0) min = Math.min(min, r.pnl - need);
+      else max = Math.max(max, r.pnl + need);
+    });
+    ctx.restore();
+    if (min === scale.min && max === scale.max) return;
+    chart.options.scales.y.suggestedMin = min;
+    chart.options.scales.y.suggestedMax = max;
+    chart.update();
   }
 
   /** 차트 제목 옆 "모두 표본 적음 (3회 미만)" */
@@ -253,8 +399,9 @@
   }
 
   function tooltipLines(r) {
-    const lines = [`실현 손익 ${F.signedWon(r.pnl)}`, `${r.retLabel || "수익률"} ${F.signedPct(r.ret)}`,
+    const lines = [`실현 손익 ${F.signedWon(r.pnl)}`, `수익률 ${F.signedPct(r.ret)}`,
                    `${r.unit} ${r.count}회 · 승률 ${F.pct(r.win)}`];
+    if (r.extra) lines.push(r.extra);
     if (F.isSmallSample(r.count)) lines.push(`${SMALL_LABEL}: 3회 미만이라 참고만 해 주세요`);
     return lines;
   }
@@ -295,7 +442,7 @@
         const bars = chart.getDatasetMeta(0).data;
         const slotWidth = horizontal ? 0 : (chart.chartArea.right - chart.chartArea.left) / slots.length;
         ctx.save();
-        ctx.font = "600 11px -apple-system, 'Malgun Gothic', sans-serif";
+        ctx.font = VALUE_LABEL_FONT;
         bars.forEach((bar, i) => {
           const r = slots[i].row;
           if (!r) return;

@@ -64,11 +64,24 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
         Long getWinCount();
         BigDecimal getRealizedPnl();
         BigDecimal getCostAmount();
+        BigDecimal getSellAmount();     // 판 금액 합 (거래 비중 도넛 차트용)
     }
 
     /** 요일별, 시간대별처럼 "숫자"로 묶는 통계 */
     interface NumberGroupRow {
         Integer getGroupKey();
+        Long getSellCount();
+        Long getWinCount();
+        BigDecimal getRealizedPnl();
+        BigDecimal getCostAmount();
+        BigDecimal getSellAmount();     // 판 금액 합 (거래 비중 도넛 차트용)
+    }
+
+
+    /** 보유 기간별: 기간 안 매도를 그 매도가 속한 투자(trade_cycle)의 보유 기간으로 묶은 것 */
+    interface HoldPeriodRow {
+        Integer getBucket();          // 1: 1일 미만, 2: 1일~1주, 3: 1주~1개월, 4: 1개월 이상, 5: 아직 보유 중
+        Long getCycleCount();         // 이 칸에 들어간 투자 개수
         Long getSellCount();
         Long getWinCount();
         BigDecimal getRealizedPnl();
@@ -96,7 +109,8 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
                    COUNT(*)                                        AS "sellCount",
                    COALESCE(SUM(CASE WHEN win THEN 1 ELSE 0 END), 0) AS "winCount",
                    COALESCE(SUM(realized_pnl), 0)                  AS "realizedPnl",
-                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount"
+                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount",
+                   COALESCE(SUM(sell_amount), 0)                   AS "sellAmount"
             FROM trade_sell
             WHERE sold_at >= :from AND sold_at < :to
             GROUP BY market
@@ -110,7 +124,8 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
                    COUNT(*)                                        AS "sellCount",
                    COALESCE(SUM(CASE WHEN win THEN 1 ELSE 0 END), 0) AS "winCount",
                    COALESCE(SUM(realized_pnl), 0)                  AS "realizedPnl",
-                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount"
+                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount",
+                   COALESCE(SUM(sell_amount), 0)                   AS "sellAmount"
             FROM trade_sell
             WHERE sold_at >= :from AND sold_at < :to
             GROUP BY 1
@@ -124,7 +139,8 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
                    COUNT(*)                                        AS "sellCount",
                    COALESCE(SUM(CASE WHEN win THEN 1 ELSE 0 END), 0) AS "winCount",
                    COALESCE(SUM(realized_pnl), 0)                  AS "realizedPnl",
-                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount"
+                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount",
+                   COALESCE(SUM(sell_amount), 0)                   AS "sellAmount"
             FROM trade_sell
             WHERE sold_at >= :from AND sold_at < :to
             GROUP BY 1
@@ -138,7 +154,8 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
                    COUNT(*)                                        AS "sellCount",
                    COALESCE(SUM(CASE WHEN win THEN 1 ELSE 0 END), 0) AS "winCount",
                    COALESCE(SUM(realized_pnl), 0)                  AS "realizedPnl",
-                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount"
+                   COALESCE(SUM(cost_amount), 0)                   AS "costAmount",
+                   COALESCE(SUM(sell_amount), 0)                   AS "sellAmount"
             FROM trade_sell
             WHERE sold_at >= :from AND sold_at < :to
             GROUP BY 1
@@ -146,4 +163,29 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
             """, nativeQuery = true)
     List<NumberGroupRow> groupByHour(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 
+
+    /**
+     * 보유 기간별: 기간 안의 매도만 더해요 (그래서 칸들의 손익 합 = 기간 요약의 실현 손익).
+     * 칸은 그 매도가 속한 투자(처음 사서 다 팔 때까지)의 보유 시간으로 정해요.
+     * 예전에는 "기간 안에 끝난 투자의 전체 손익"을 더해서, 기간 전에 판 손익이 섞였어요.
+     * 아직 다 팔지 않은 투자(일부만 판 매도)는 보유 기간이 정해지지 않아서 5번 칸에 따로 묶어요.
+     */
+    @Query(value = """
+            SELECT CASE WHEN c.id IS NULL OR c.closed = false OR c.hold_seconds IS NULL THEN 5
+                        WHEN c.hold_seconds < 86400   THEN 1
+                        WHEN c.hold_seconds < 604800  THEN 2
+                        WHEN c.hold_seconds < 2592000 THEN 3
+                        ELSE 4 END                                     AS "bucket",
+                   COUNT(DISTINCT (s.market, s.cycle_no))              AS "cycleCount",
+                   COUNT(*)                                            AS "sellCount",
+                   COALESCE(SUM(CASE WHEN s.win THEN 1 ELSE 0 END), 0) AS "winCount",
+                   COALESCE(SUM(s.realized_pnl), 0)                    AS "realizedPnl",
+                   COALESCE(SUM(s.cost_amount), 0)                     AS "costAmount"
+            FROM trade_sell s
+            LEFT JOIN trade_cycle c ON c.market = s.market AND c.cycle_no = s.cycle_no
+            WHERE s.sold_at >= :from AND s.sold_at < :to
+            GROUP BY 1
+            ORDER BY 1
+            """, nativeQuery = true)
+    List<HoldPeriodRow> groupByHoldPeriod(@Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to);
 }

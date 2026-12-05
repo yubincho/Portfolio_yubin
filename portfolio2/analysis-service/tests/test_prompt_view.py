@@ -110,16 +110,10 @@ def test_build_context_결과를_그대로_넣어도_동작한다():
         "return_rate": [0.03, -0.01, -0.1],
         "fee_krw": [150, 150, 75],
         "win": [True, False, False],
+        "cycle_no": [1, 1, 1],
+        "cycle_hold_seconds": [3600, 3600, None],   # BBB는 아직 다 안 판 투자
     })
-    cycles = pd.DataFrame({
-        "market": ["KRW-AAA"],
-        "hold_seconds": [3600],
-        "realized_pnl": [2000],
-        "return_rate": [0.02],
-        "win": [True],
-    })
-
-    view = to_prompt_view(build_context(sells, cycles))
+    view = to_prompt_view(build_context(sells))
 
     assert view["기간 전체"]["실현 손익"] == "-3,000원 (손실)"
     assert view["기간 전체"]["매도 횟수"] == "3회"
@@ -128,4 +122,26 @@ def test_build_context_결과를_그대로_넣어도_동작한다():
         "실현 손익": "+2,000원 (이익)", "수익률": "+1.00%",
     }
     assert view["시간대별 (한국 시간)"][0]["시간대"] == "9시"   # UTC 0시 30분 = 한국 9시
-    assert view["보유 기간별 (처음 사서 다 팔 때까지)"][0]["투자 횟수"] == "1회 (표본 적음)"
+    hold = view["보유 기간별 (기간 안 매도를 그 투자의 보유 기간으로 묶음)"]
+    assert [(r["보유 기간"], r["매도 횟수"], r["투자 개수"], r["실현 손익"]) for r in hold] == [
+        ("1일 미만", "2회 (표본 적음)", "1개", "+2,000원 (이익)"),
+        ("아직 보유 중", "1회 (표본 적음)", "1개", "-5,000원 (손실)"),
+    ]
+
+
+def test_보유_기간별_손익_합은_기간_전체_손익과_같다():
+    """기간 안 매도만 더하니까, 보유 기간별 합 = 기간 전체 손익 (기간 전 매도가 섞이지 않아요)"""
+    sells = pd.DataFrame({
+        "market": ["KRW-AAA", "KRW-AAA", "KRW-BBB", "KRW-CCC"],
+        "cycle_no": [1, 2, 1, 1],
+        "sold_at": pd.to_datetime(["2026-01-05T00:30:00Z"] * 4),
+        "realized_pnl": [1234, -5678, 900, -10],
+        "cost_amount": [10000] * 4,
+        "return_rate": [0.1, -0.5, 0.09, -0.001],
+        "fee_krw": [1] * 4,
+        "win": [True, False, True, False],
+        "cycle_hold_seconds": [100, 700000, 3000000, None],
+    })
+    context = build_context(sells)
+    assert sum(r["realized_pnl"] for r in context["by_hold_period"]) == context["realized_pnl"]
+    assert sum(r["sell_count"] for r in context["by_hold_period"]) == context["sell_count"]
