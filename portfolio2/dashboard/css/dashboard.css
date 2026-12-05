@@ -129,7 +129,7 @@ body {
 .period-tab:not([aria-selected="true"]):hover { color: var(--primary); }
 
 /* ---------- 요약 카드 4개 ---------- */
-.summary-grid { display: grid; gap: var(--spacing-grid); grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); }
+.summary-grid { display: grid; gap: var(--spacing-grid); grid-template-columns: 1.45fr repeat(3, minmax(0, 1fr)); }
 .stat-label { display: flex; align-items: center; gap: 10px; font-size: clamp(15px, 1.15vw, 17px); font-weight: 750; color: var(--text-primary); }
 .stat-icon-wrap { display: grid; place-items: center; flex: none; background: var(--stat-icon-bg); }   /* 배경 없이 아이콘만 */
 .stat-icon { width: 24px; height: 24px; color: var(--stat-icon); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -143,7 +143,7 @@ body {
 }
 .stat-sub { margin-top: 6px; font-size: 14px; line-height: 20px; font-weight: 650; color: var(--text-secondary); word-break: keep-all; }
 .stat-with-donut { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.mini-donut { position: relative; align-self: center; flex: 0 0 auto; width: 68px; height: 68px; }
+.mini-donut { position: relative; align-self: center; flex: 0 0 auto; width: 60px; height: 60px; }
 
 /* 총 실현 손익: 주황 그라데이션으로 강조 (진한 주황·갈색 광택 + 빛나는 테두리 + 오른쪽 빛 물결) */
 .stat-hero {
@@ -173,11 +173,14 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 5px 12px;
   border: 1px solid var(--hero-pill-border);
+  box-shadow: var(--hero-pill-glow);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);   /* 뒤의 빛 물결 선이 글자와 겹쳐 보이지 않게 흐리게 */
   border-radius: var(--radius-pill);
   background: var(--hero-pill-bg);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 650;
   color: var(--hero-pill-text);
   white-space: nowrap;
@@ -185,9 +188,9 @@ body {
 }
 .kpi-pill strong { font-weight: 800; }
 /* 수익률 칸: 손실이면 연분홍 바탕 + 빨강, 이익이면 연초록 바탕 + 초록 (칸 오른쪽 끝까지 붙여요) */
-.kpi-pill :is(.profit, .loss) { margin: -2px -8px -2px 0; padding: 2px 9px; border-radius: var(--radius-pill); }
-.kpi-pill .profit { background: var(--hero-profit-chip); color: var(--profit-color); }
-.kpi-pill .loss { background: var(--hero-loss-chip); color: var(--loss-color); }
+.kpi-pill :is(.profit, .loss) { margin: -3px -9px -3px 0; padding: 3px 11px; border-radius: var(--radius-pill); box-shadow: var(--hero-chip-glow); }
+.kpi-pill .profit { background: var(--hero-profit-chip); color: var(--hero-profit-chip-text); }
+.kpi-pill .loss { background: var(--hero-loss-chip); color: var(--hero-loss-chip-text); }
 .kpi-pill .fee { color: var(--hero-pill-text); }
 
 /* ---------- 첫 화면 격자 ---------- */
@@ -202,7 +205,16 @@ body {
 .additional-grid .section-title .hint { display: block; margin-top: 4px; word-break: keep-all; }
 
 /* ---------- AI 리뷰 ---------- */
-.review-card { position: relative; overflow: hidden; background: var(--ai-card-bg); }
+/* 로봇 뒤 주황빛: 로봇 가운데(--halo-x, --halo-y)에서 퍼져서 파란 카드 바탕으로 흐려져요 */
+.review-card {
+  --halo-x: calc(100% - 91px);
+  --halo-y: 64px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle 230px at var(--halo-x) var(--halo-y), var(--robot-halo-inner) 0%, var(--robot-halo-mid) 42%, var(--robot-halo-outer) 100%),
+    var(--ai-card-bg);
+}
 .review-robot { position: absolute; top: 2px; right: 16px; z-index: 1; width: clamp(112px, 11vw, 150px); height: auto; filter: var(--robot-drop); pointer-events: none; }
 .robot-part { fill: url(#robotShellFill); stroke: var(--robot-outline); stroke-width: 1; }
 .robot-ear-inner { fill: var(--robot-ear-inner); }
@@ -429,6 +441,7 @@ body {
   .hero-coins { width: 28px; height: 28px; }
   .kpi-pill { padding: 3px 10px; font-size: 12px; }
   .review-robot { width: 78px; top: 4px; right: 6px; }
+  .review-card { --halo-x: calc(100% - 45px); --halo-y: 36px; }
   .review-head { padding-right: 80px; }
   .review-headline { padding-right: 76px; }   /* 오른쪽 위 로봇과 겹치지 않게 */
   .stat-hero #stat-pnl { font-size: clamp(20px, 6vw, 26px); white-space: nowrap; }   /* 반 칸 폭에서 "원"만 다음 줄로 넘어가지 않게 */

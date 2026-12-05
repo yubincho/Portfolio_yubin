@@ -64,11 +64,17 @@
     --hero-wave-line: #FFB362;
     --hero-wave-glow: rgba(255, 150, 60, 0.8);
     --hero-wave-fill: rgba(255, 160, 80, 0.16);
-    --hero-pill-bg: rgba(70, 24, 4, 0.42);
-    --hero-pill-border: rgba(255, 215, 175, 0.38);
-    --hero-pill-text: #FFFFFF;
-    --hero-loss-chip: #FFD9DF;     /* 수익률 칸: 손실이면 연분홍 바탕 + 빨간 글자 */
-    --hero-profit-chip: #D6F5E2;   /* 이익이면 연초록 바탕 + 초록 글자 */
+    /* 수익률·수수료 알약: 카드 색이 비치는 반투명 바탕 + 같은 색 계열의 밝은 테두리 + 안쪽 은은한 빛 */
+    --hero-pill-bg: linear-gradient(180deg, rgba(255, 214, 178, 0.2) 0%, rgba(255, 170, 110, 0.1) 100%);
+    --hero-pill-border: rgba(255, 206, 160, 0.55);
+    --hero-pill-glow: inset 0 1px 0 rgba(255, 240, 225, 0.35), inset 0 0 10px rgba(255, 190, 130, 0.18), 0 2px 8px rgba(90, 30, 0, 0.18);
+    --hero-pill-text: #FFF3E8;
+    /* 수익률 숫자 칸: 손실이면 연한 연어색(분홍) 바탕 + 빨강, 이익이면 연초록 바탕 + 초록 */
+    --hero-loss-chip: linear-gradient(180deg, #FFD3CC 0%, #FFB4AA 100%);
+    --hero-loss-chip-text: #EE2B35;
+    --hero-profit-chip: linear-gradient(180deg, #DDF8E7 0%, #BDEFD2 100%);
+    --hero-profit-chip-text: #14843C;
+    --hero-chip-glow: 0 0 10px rgba(255, 170, 150, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
     /* 주황 위 큰 숫자: 진한 초록·빨강은 안 읽혀서 아주 연한 초록·분홍 (부호 +/−는 그대로 붙어요) */
     --hero-value-profit: #E3FCEB;
     --hero-value-loss: #FFE8EC;
@@ -108,7 +114,11 @@
     --robot-gloss: rgba(255, 255, 255, 0.85);
     --robot-visor-gloss: rgba(255, 255, 255, 0.22);
     --robot-ray: #FFB020;
-    --robot-drop: drop-shadow(0 8px 12px rgba(30, 80, 150, 0.22));
+    /* 로봇 뒤 주황빛 (총 실현 손익 카드 색과 이어지게) → 리뷰 카드의 파란 바탕으로 흐려져요 */
+    --robot-halo-inner: rgba(255, 160, 75, 0.8);
+    --robot-halo-mid: rgba(255, 190, 130, 0.42);
+    --robot-halo-outer: rgba(255, 220, 190, 0);
+    --robot-drop: drop-shadow(0 8px 14px rgba(230, 120, 40, 0.35));
 
     /* 11. 종목별 거래 비중 (초록·빨강은 손익 색이라 안 써요) */
     --chart-xrp-start: #26DBEB;
