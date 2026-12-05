@@ -82,7 +82,7 @@
 
     /* 08. 요약 카드 아이콘 */
     --stat-icon: #1D7CF2;
-    --stat-icon-bg: #E6F1FF;
+    --stat-icon-bg: transparent;   /* 아이콘 뒤 하늘색 바탕 없음 (다시 넣으려면 여기만 바꾸기) */
 
     /* 09. AI 리뷰 */
     --ai-card-bg: linear-gradient(120deg, rgba(255, 255, 255, 0.92) 0%, rgba(232, 243, 255, 0.9) 60%, rgba(214, 233, 255, 0.92) 100%);

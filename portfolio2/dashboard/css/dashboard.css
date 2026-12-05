@@ -131,8 +131,8 @@ body {
 /* ---------- 요약 카드 4개 ---------- */
 .summary-grid { display: grid; gap: var(--spacing-grid); grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr)); }
 .stat-label { display: flex; align-items: center; gap: 10px; font-size: clamp(15px, 1.15vw, 17px); font-weight: 750; color: var(--text-primary); }
-.stat-icon-wrap { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--radius-small); background: var(--stat-icon-bg); }
-.stat-icon { width: 20px; height: 20px; color: var(--stat-icon); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.stat-icon-wrap { display: grid; place-items: center; flex: none; background: var(--stat-icon-bg); }   /* 배경 없이 아이콘만 */
+.stat-icon { width: 24px; height: 24px; color: var(--stat-icon); fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .stat-value {
   margin-top: 10px;
   font-size: clamp(24px, 2.4vw, 34px);
@@ -425,7 +425,7 @@ body {
   .chart-box { height: 240px; }
   .stat-with-donut { flex-wrap: wrap; }
   .mini-donut { width: 44px; height: 44px; }
-  .stat-icon-wrap { width: 30px; height: 30px; }
+  .stat-icon { width: 22px; height: 22px; }
   .hero-coins { width: 28px; height: 28px; }
   .kpi-pill { padding: 3px 10px; font-size: 12px; }
   .review-robot { width: 78px; top: 4px; right: 6px; }
