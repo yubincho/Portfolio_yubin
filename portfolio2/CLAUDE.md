@@ -55,7 +55,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (4개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 169개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 197개)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
 ## 데이터 흐름과 테이블
@@ -171,7 +171,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - ✅ 섞인 질문 개선 (12-05): `agent_plan_v2.md`(기본값, v1 보존, `AGENT_PLAN_PROMPT_VERSION`) + 범위 밖인데 도구를 고르면 섞인 질문으로 처리.
      경계 질문 4개×5번(`scripts/boundary_check.py`): v1 10/20 → v2 17/20. README 6번 "v1 → v2 개선"
    - 결과에서 나온 고칠 후보 (사용자가 고칠지 정함, 아직 안 고침):
-     - "삼성전자 주가랑 내 비트코인 손익"에서 plan이 get_by_market 대신 get_summary를 골라 전체 손익을 비트코인 손익처럼 답함 (v2에서 3/5)
+   - ✅ 코인 이름 문제 (12-05, 코드로): plan 안전장치(질문에 코인 이름 + 코인별 도구 없음 → get_by_market 추가) + 검증 노드 이름 검증(금액과 같이 나온 코인이 그 코인 줄 숫자인지 → 다시 쓰기 → 정해진 문구).
+     코인 목록은 `app/agent/coins.py` (DB 마켓 + 빗썸 공개 마켓 목록, 1시간 기억). `boundary_check --set coin` 이름 맞음 2/5 → 5/5, 다시 쓰기 0번 (안전장치가 먼저 막음)
      - 검증 노드가 이번 14개에서 잡은 문제 0건 → 효과를 보려면 더 어려운 질문(여러 도구, 긴 답) 추가 필요
 3. 주간 리포트 `POST /agent/weekly-report`
    - 지난 7일(매도가 없으면 최근 30일) 매매 습관 분석: 연패 후 과매매, 짧은 보유 후 손절, 특정 시간대 손실 등. 숫자 근거 필수, 투자 권유 금지

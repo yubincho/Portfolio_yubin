@@ -259,6 +259,14 @@ class TruthSource:
     def __init__(self, fetch: FetchFn = run_tool, user_id: str = AGENT_DEFAULT_USER_ID):
         self._fetch, self._user_id = fetch, user_id
         self._cache: dict[tuple, list[tuple[str, Decimal]]] = {}
+        self._raw: dict[tuple, object] = {}
+
+    def raw(self, tool: str, from_date: str | None, to_date: str | None) -> object:
+        """Spring 원본 (코인 이름 채점용). 같은 (도구, 기간)은 한 번만"""
+        key = (tool, from_date, to_date)
+        if key not in self._raw:
+            self._raw[key] = self._fetch(tool, _date(from_date), _date(to_date), self._user_id).raw
+        return self._raw[key]
 
     def values_for(self, used_tools: list[dict]) -> list[tuple[str, Decimal]]:
         """ToolError면 그대로 올려요 (채점 불가 → None)"""

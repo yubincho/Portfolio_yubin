@@ -3,8 +3,9 @@
 
 START → guard ─(투자 권유·예측)→ refuse (INVESTMENT_ADVICE) → END
           └→ plan_tools (LLM) ─(범위 밖: 날씨, 주식 등)→ refuse_out_of_scope (OUT_OF_SCOPE) → END
+                │   (코드 안전장치: 질문에 코인 이름이 있는데 코인별 도구가 없으면 get_by_market 추가)
                 └→ run_tools (코드) ─(기간 매도 0건)→ no_sells (코드, Gemini 안 부름) → END
-                      └→ write_answer (LLM) → verify (코드)
+                      └→ write_answer (LLM) → verify (코드: 숫자·부호·권유·코인 이름)
                                                                       ├─ 통과 → END
                                                                       ├─ 실패(처음) → rewrite (LLM) → verify
                                                                       └─ 또 실패 → fallback → END
@@ -29,10 +30,11 @@ from zoneinfo import ZoneInfo
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
 
+from app.agent import coins as coin_names
 from app.agent import no_sells
 from app.agent.guard import out_of_scope_answer, refusal_answer, should_refuse
 from app.agent.tools import TOOL_DESCRIPTIONS, ToolError, ToolOutput, run_tool, takes_period
-from app.agent.verify import verify_answer
+from app.agent.verify import COIN_NAME_PROBLEM, verify_answer, verify_coin_names
 from app.core.config import AGENT_PLAN_PROMPT_VERSION
 from app.core.llm import LlmUnavailableError, generate_structured, remaining_seconds
 from app.schemas.agent import AgentAnswer, AskResponse, ToolPlan, UsedTool
@@ -62,6 +64,10 @@ MIN_SECONDS_FOR_REWRITE = 10
 SAFE_ANSWER = ("답을 만드는 중에 투자 권유로 보일 수 있는 표현이 생겨서 보여드리지 않았어요. "
                "매매 기록에 대한 질문(예: 최근 3개월 실현 손익)으로 다시 물어봐 주세요.")
 UNAVAILABLE_MESSAGE = "지금은 답을 만들 수 없어요. 잠시 후 다시 시도해 주세요."
+COIN_FALLBACK_ANSWER = ("물어보신 코인의 매매 기록을 도구 결과에서 확인하지 못해서, 그 코인의 손익은 보여드리지 않았어요. "
+                        "'코인별 손익 알려 줘'처럼 다시 물어봐 주세요.")
+# 코인별 숫자가 들어 있는 도구 (질문에 코인 이름이 있으면 이 중 하나는 있어야 해요)
+COIN_TOOLS = ("get_by_market", "get_dashboard")
 
 LlmFn = Callable[..., tuple[BaseModel, str]]          # (prompt, schema, *, deadline) → (답, 모델)
 ToolFn = Callable[[str, date | None, date | None, str], ToolOutput]
@@ -111,8 +117,13 @@ def _used_tool(result: dict, today: date) -> UsedTool:
 
 class TradeJournalAgent:
     def __init__(self, llm: LlmFn = generate_structured, tool: ToolFn = run_tool,
-                 plan_prompt_version: str = AGENT_PLAN_PROMPT_VERSION):
+                 plan_prompt_version: str = AGENT_PLAN_PROMPT_VERSION,
+                 coins: Callable[[], coin_names.CoinCatalog] | None = None, coin_checks: bool = True):
+        """coins: 코인 이름 목록을 주는 함수 (비우면 DB + 빗썸 공개 목록, 테스트에서는 가짜)
+        coin_checks: 코인 이름 안전장치·검증을 켤지. 끄는 건 고치기 전과 비교하는 측정 스크립트에서만 (API에는 없음)"""
         self._llm = llm
+        self._coins = coins
+        self.coin_checks = coin_checks
         self.plan_prompt_version = plan_prompt_version
         self._plan_prompt = load_plan_prompt(plan_prompt_version)   # 서버 켤 때 읽어서 틀린 이름을 일찍 알아요
         self._tool = tool
@@ -216,6 +227,7 @@ class TradeJournalAgent:
                 planned = self._clean_plan(plan, s["today"]) or []
         except LlmUnavailableError as e:
             return {"unavailable": str(e)}
+        planned = self._ensure_coin_tool(s["question"], planned)
         return {"plan": planned, "model": model, "llm_calls": calls, "out_of_scope": plan.out_of_scope}
 
     def _run_tools(self, s: AgentState) -> dict:
@@ -266,6 +278,9 @@ class TradeJournalAgent:
             return {"verified": False, "problems": []}
         dates = [s["today"].isoformat()] + [f"{r['from']} {r['to']}" for r in s["tool_results"]]
         problems = verify_answer(s["answer"], self._tool_text(s), s["question"], dates)
+        if self.coin_checks:
+            problems += verify_coin_names(s["answer"], self._catalog().find,
+                                          coin_names.coin_rows(s["tool_results"]))
         return {"verified": not problems, "problems": problems}
 
     def _after_verify(self, s: AgentState) -> str:
@@ -293,9 +308,33 @@ class TradeJournalAgent:
         """두 번째 검증도 실패: 권유 표현이 있으면 답을 버리고, 숫자 문제면 답은 두고 verified=false"""
         if any("투자 권유" in p for p in s["problems"]):
             return {"answer": SAFE_ANSWER, "answer_source": "RULE", "verified": False}   # LLM 답을 버리고 정해진 문구
+        if any(COIN_NAME_PROBLEM in p for p in s["problems"]):
+            # 맞는 숫자를 틀린 코인 이름으로 부르는 답은 사용자가 알아채기 어려워서, 답을 버리고 정해진 문구
+            return {"answer": COIN_FALLBACK_ANSWER, "answer_source": "RULE", "verified": False}
         return {"verified": False}
 
     # ---------- 도우미 ----------
+
+    def _catalog(self) -> coin_names.CoinCatalog:
+        return (self._coins or coin_names.get_catalog)()
+
+    def _ensure_coin_tool(self, question: str, planned: list[dict]) -> list[dict]:
+        """질문에 코인 이름이 있는데 코인별 도구가 없으면 코드가 get_by_market을 넣어요.
+        (LLM이 "내 비트코인 손익"에 전체 요약만 고르면, 답에서 전체 손익을 비트코인 손익처럼 말하게 돼요)
+        - 도구를 하나도 안 골랐으면(범위 밖 거절) 건드리지 않아요: "비트코인 시세" 같은 질문을 답하게 만들면 안 돼서요
+        - 기간은 LLM이 고른 기간을 그대로 써요. 도구 한도가 꽉 찼으면 전체 요약 자리를 바꿔요"""
+        if not self.coin_checks or not planned or any(c["tool"] in COIN_TOOLS for c in planned):
+            return planned
+        mentioned = self._catalog().find(question)
+        if not mentioned:
+            return planned
+        period = next((c for c in planned if takes_period(c["tool"])), {"from": "", "to": ""})
+        added = {"tool": "get_by_market", "from": period["from"], "to": period["to"]}
+        log.info("질문에 코인 이름(%s)이 있는데 코인별 도구가 없어서 get_by_market을 넣어요", ",".join(mentioned))
+        if len(planned) < MAX_TOOL_CALLS:
+            return [*planned, added]
+        index = next((i for i, c in enumerate(planned) if c["tool"] == "get_summary"), len(planned) - 1)
+        return [*planned[:index], added, *planned[index + 1:]]
 
     def _call_llm(self, s: AgentState, prompt: str, schema: type[BaseModel]) -> tuple[BaseModel, str, int]:
         if s["llm_calls"] >= MAX_LLM_CALLS:

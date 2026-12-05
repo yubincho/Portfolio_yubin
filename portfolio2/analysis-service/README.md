@@ -13,10 +13,11 @@ POST /review {"from_date": "2026-01-01", "to_date": "2026-06-30"}
 
 ```powershell
 uv run uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-uv run pytest                                       # 단위 테스트 169개 (DB·Gemini·Spring 없이)
+uv run pytest                                       # 단위 테스트 197개 (DB·Gemini·Spring 없이)
 uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프트 v1/v2로 비교
 uv run python -m scripts.evaluate_agent            # LangSmith 평가 verify-on vs verify-off (Spring만 켜면 돼요, 15~20분)
 uv run python -m scripts.boundary_check            # 경계 질문 4개 × 5번 (섞인 질문 판단이 흔들리는지)
+uv run python -m scripts.boundary_check --set coin  # 코인 질문 2개 × 5번 (이름 맞음 + 다시 쓰기 횟수, --no-coin-checks로 고치기 전)
 ```
 
 `.env` (커밋 금지): `.env.example`을 복사해서 채워요. DB 접속 정보, `GEMINI_API_KEY`, `GEMINI_MODELS`, `REVIEW_PROMPT_VERSION`(기본 `review_v2`), `AGENT_PLAN_PROMPT_VERSION`(기본 `agent_plan_v2`), `SPRING_BASE_URL`, `INTERNAL_API_TOKEN`
@@ -39,14 +40,16 @@ START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (I
 | 노드 | LLM | 하는 일 |
 |---|---|---|
 | `guard` | ✕ | 문형 정규식으로 투자 권유·가격 예측·종목 추천 질문을 걸러요. "언제 팔았어?"(통과) / "지금 팔까?"(거절) |
-| `plan_tools` | ○ | 오늘 날짜(한국 시간, 요일)를 받아 도구와 기간을 고름. 모양은 `ToolPlan`으로 고정. 미래 날짜·중복은 코드가 정리. 프롬프트 `agent_plan_v2`: 매매 기록 부분이 조금이라도 있으면 범위 밖으로 거절하지 않음. 범위 밖이라면서 도구를 고르면 섞인 질문으로 보고 도구를 불러요 |
+| `plan_tools` | ○ | 오늘 날짜(한국 시간, 요일)를 받아 도구와 기간을 고름. 모양은 `ToolPlan`으로 고정. 미래 날짜·중복은 코드가 정리. 프롬프트 `agent_plan_v2`: 매매 기록 부분이 조금이라도 있으면 범위 밖으로 거절하지 않음. 범위 밖이라면서 도구를 고르면 섞인 질문으로 보고 도구를 불러요. 질문에 코인 이름이 있는데 코인별 도구(`get_by_market`/`get_dashboard`)가 없으면 코드가 `get_by_market`을 같은 기간으로 넣어요 (도구를 하나도 안 고른 거절은 그대로) |
 | `refuse_out_of_scope` | ✕ | plan_tools가 `out_of_scope=true`(매매 기록과 관계없는 질문)라고 하면 도구 없이 정해진 문구로 거절 |
 | `run_tools` | ✕ | Spring 호출 (도구당 10초). user_id와 내부 토큰은 코드가 넣음. 결과는 `views.py`가 부호·단위·이긴/진 횟수가 붙은 한국어로 바꿈 |
 | `no_sells` | ✕ | 매도 통계 도구만 불렀고 그 기간 매도가 0건이면 손익·수익률·수수료를 말하지 않고 "이 기간(9/5~12/5)에는 매도 기록이 없어요. 손익을 계산할 수 있는 가장 최근 매도는 ○월 ○일이에요. 기간을 넓혀서 물어보시겠어요?"로 답함. 그 날짜 뒤에 손익에서 뺀 매도(밖에서 입금한 코인)가 있으면 "(밖에서 입금한 코인을 판 기록은 원가를 몰라 손익에서 빼요)"를 한 줄 덧붙임. 날짜는 Spring 요약의 `lastSoldDate`·`lastExcludedSellDate`(코인별 도구만 불렀으면 요약 API를 한 번 더 부름). 보유 현황을 같이 물으면 LLM이 답함 |
 | `write_answer` | ○ | 도구 결과 글자만 근거로 답 |
-| `verify` | ✕ | 숫자가 도구 결과에 있는지, 손실 숫자에 `-`가 있는지, "사세요" 같은 권유 표현이 없는지 |
+| `verify` | ✕ | 숫자가 도구 결과에 있는지, 손실 숫자에 `-`가 있는지, "사세요" 같은 권유 표현이 없는지, 금액과 같은 문장에 나온 코인이 코인별 결과에 있고 그 금액이 그 코인 줄의 숫자인지 (`coins.py`, `verify_coin_names`) |
 | `rewrite` | ○ | 검증 실패 이유를 알려 주고 한 번만 다시 씀 |
-| `fallback` | ✕ | 또 실패하면: 권유 표현이 있으면 안전 문구로 바꾸고, 숫자 문제면 답은 두고 `verified=false` |
+| `fallback` | ✕ | 또 실패하면: 권유 표현이 있으면 안전 문구, 코인 이름 문제면 "그 코인 기록을 확인하지 못했다"는 정해진 문구로 바꾸고, 숫자 문제면 답은 두고 `verified=false` |
+
+**코인 이름 목록** (`app/agent/coins.py`, 하드코딩 없음): 내가 거래한 코인은 DB `bithumb_order`의 마켓 목록(analyst, SELECT만), 한글·영어 이름과 거래 안 한 코인은 빗썸 공개 API `/v1/market/all`(키 없음, 5초 타임아웃)에서 받아 1시간 기억해요. 거래한 코인은 모든 이름(비트코인, Bitcoin, BTC, KRW-BTC), 거래 안 한 코인은 3글자 이상 한글 이름과 `KRW-XXX`만 찾아요("우", "알파" 같은 짧은 이름이 보통 단어와 헷갈려서). "비트코인"과 "비트코인캐시"처럼 겹치면 긴 이름을 먼저 찾아요. DB나 빗썸 목록을 못 받으면 코인 검사를 건너뛰거나 코드로만 찾아요 (답 전체가 실패하지 않게).
 
 도구 4개 (LLM이 고르는 값에 user_id 칸은 없음):
 

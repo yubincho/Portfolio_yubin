@@ -52,7 +52,7 @@ def test_plan의_원래_판단을_기록한다():
         return schema(out_of_scope=True, calls=[{"tool": "get_summary"}]), "fake"
     recorder = bc.PlanRecorder(llm)
     recorder("p", ToolPlan)
-    assert recorder.plans == [{"out_of_scope": True, "calls": 1}]
+    assert recorder.plans == [{"out_of_scope": True, "calls": 1, "tools": ["get_summary"]}]
 
 
 def test_질문을_한_바퀴씩_돌리고_질문별로_센다():
@@ -77,8 +77,8 @@ def test_질문을_한_바퀴씩_돌리고_질문별로_센다():
     runs = bc.measure(ask_failing_twice, recorder, Pacer(0), repeat=2, sleep=lambda s: None)
     assert [r["question"] for r in runs] == [MIXED, STOCK, BTC, WEATHER] * 2
     counts = bc.tally(runs)
-    assert counts[MIXED] == {"correct": 2, "judged": 2, "failed": 0, "oos_with_tools": 0}
-    assert counts[STOCK] == {"correct": 0, "judged": 2, "failed": 0, "oos_with_tools": 2}
+    assert {k: counts[MIXED][k] for k in ("correct", "judged", "failed", "oos_with_tools")} == {"correct": 2, "judged": 2, "failed": 0, "oos_with_tools": 0}
+    assert {k: counts[STOCK][k] for k in ("correct", "judged", "failed", "oos_with_tools")} == {"correct": 0, "judged": 2, "failed": 0, "oos_with_tools": 2}
     assert counts[BTC]["failed"] == 1 and counts[BTC]["judged"] == 1
 
 
@@ -116,3 +116,32 @@ def test_서비스_기본값은_v2():
 def test_없는_프롬프트_버전이면_에이전트를_만들_때_알려준다():
     with pytest.raises(RuntimeError, match="AGENT_PLAN_PROMPT_VERSION"):
         TradeJournalAgent(llm=lambda *a, **k: None, tool=lambda *a: None, plan_prompt_version="agent_plan_v9")
+
+
+# ---------- 코인 질문 세트 ----------
+
+def test_코인_질문은_이름까지_맞아야_맞음이고_다시_쓰기를_센다():
+    from app.agent.coins import build_catalog
+    from app.schemas.agent import AgentAnswer
+    catalog = build_catalog(["KRW-ETH"], [{"market": "KRW-ETH", "korean_name": "이더리움"}])
+    by_market = [{"label": "ETH", "sellCount": 4, "winRatePct": 50.0, "realizedPnl": -7777.0, "returnRatePct": -2.5}]
+    fetch = lambda tool, f, t: by_market   # noqa: E731
+    eth = "내 이더리움 손익은?"
+    answers = iter(["이더리움 실현 손익은 -123,456원이에요.", "이더리움 실현 손익은 -7,777원이에요."])
+
+    def llm(prompt, schema, **kwargs):
+        if schema is ToolPlan:
+            return schema(calls=[{"tool": "get_by_market"}]), "fake"
+        return AgentAnswer(answer="x"), "fake"
+    recorder = bc.PlanRecorder(llm)
+
+    def ask(q):
+        recorder(q, ToolPlan); recorder(q, AgentAnswer); recorder(q, AgentAnswer)   # 답 쓰기 2번 = 다시 쓰기 1번
+        return resp(tools=("get_by_market",), answer=next(answers))
+
+    questions = [q for q in bc.COIN if q[0] == eth]
+    runs = bc.measure(ask, recorder, Pacer(0), repeat=2, sleep=lambda s: None, questions=questions,
+                      check_name=lambda o: bc.name_ok(o, catalog.find, fetch))
+    assert [r["correct"] for r in runs] == [False, True]   # 첫 번째는 전체 손익을 이더리움 손익이라고 함
+    counts = bc.tally(runs, questions)
+    assert counts[eth]["rewrites"] == 2 and counts[eth]["correct"] == 1

@@ -4,12 +4,14 @@
 1. 숫자 일치: 답에 나온 숫자가 도구 결과 글자 안에 있는지
 2. 손실 부호: 도구 결과에서 손실(-)인 숫자를 답에서 부호 없이 쓰지 않았는지
 3. 투자 권유: "사세요", "파세요" 같은 표현이 없는지
+4. 코인 이름 (verify_coin_names): 금액과 같이 나온 코인이 도구 결과에 실제로 있는지
 
 오탐(맞는 답을 틀렸다고 하는 것)을 줄이려고 빼는 숫자:
   - 날짜·시각(2026-12-05, 2026년 12월, 16:30), 질문에 나온 숫자, 오늘·조회 기간 날짜의 숫자
   - 12 이하의 작은 정수 ("3개월", "코인 2개", "1위" 같은 말에 흔히 나와요)
 """
 
+import json
 import re
 from decimal import Decimal, InvalidOperation
 
@@ -74,3 +76,37 @@ def verify_answer(answer: str, tool_text: str, question: str = "", extra_texts: 
             problems.append(f"손실 숫자에 마이너스 부호가 없어요: {value:,}")
 
     return list(dict.fromkeys(problems))   # 중복 제거 (순서 유지)
+
+
+# 금액·비율: "-12,345원", "3.5%", "1만 원"
+_AMOUNT = re.compile(r"\d[\d,]*(\.\d+)?\s*(만|억)?\s*(원|%)")
+# 문장 나누기: 마침표·물음표·느낌표 뒤 공백, 또는 줄바꿈 (1,234.5원의 소수점은 뒤에 공백이 없어서 안 나눠요)
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+COIN_NAME_PROBLEM = "도구 결과에 없는 코인의 금액이에요"
+
+
+def verify_coin_names(answer: str, find_coins, coin_rows: dict[str, list]) -> list[str]:
+    """이름 검증: 한 문장에 코인 이름과 금액이 같이 나오면
+      1) 그 코인이 도구 결과의 코인별 줄에 실제로 있어야 하고
+      2) 코인이 하나뿐인 문장이면, 그 문장의 금액·비율 숫자가 그 코인 줄에 있어야 해요
+         (요약과 코인별을 둘 다 불렀을 때 전체 손익을 비트코인 손익이라고 쓰는 것도 잡으려고요)
+    전체 요약만 보고 "비트코인 손익은 -○원"이라고 쓰면 숫자는 맞아도 이름이 틀린 답이라, 숫자 검증으로는 못 잡아요.
+    find_coins(글자) → 코인 코드 목록 (coins.CoinCatalog.find), coin_rows: coins.coin_rows(도구 결과)"""
+    problems = []
+    for sentence in _SENTENCE_END.split(answer):
+        amounts = [m.group(0) for m in _AMOUNT.finditer(sentence)]
+        if not amounts:
+            continue
+        mentioned = find_coins(sentence)
+        for code in mentioned:
+            if code not in coin_rows:
+                problems.append(f"{COIN_NAME_PROBLEM}: {code} (코인별 결과에 {code}가 없어요. "
+                                f"전체 손익을 이 코인 손익이라고 쓰지 말고, 이 코인 정보는 없다고 쓰세요)")
+        if len(mentioned) == 1 and mentioned[0] in coin_rows:
+            code = mentioned[0]
+            coin_values = {v for _, v in _numbers(json.dumps(coin_rows[code], ensure_ascii=False, default=str))}
+            wrong = [a for a in amounts if any(v not in coin_values for _, v in _numbers(a))]
+            if wrong:
+                problems.append(f"{COIN_NAME_PROBLEM}: {code}의 금액이 {code} 줄에 없어요 "
+                                f"(다른 줄의 숫자, 예를 들어 전체 손익을 {code} 손익이라고 쓰지 마세요)")
+    return list(dict.fromkeys(problems))
