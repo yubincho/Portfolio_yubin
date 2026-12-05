@@ -240,6 +240,36 @@ body {
 .review-col:nth-child(2) h3 { color: var(--ai-bad); }
 .review-col ul { list-style: disc; padding-left: 16px; font-size: 14px; line-height: 1.6; color: var(--text-body); word-break: keep-all; }
 .review-col li + li { margin-top: 6px; }
+/* 접힌 리뷰: 칸마다 첫 항목만 */
+.review-card:not(.review-open) .review-col li:not(:first-child) { display: none; }
+.review-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-small);
+  background: var(--bg-card);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.review-toggle[hidden] { display: none; }
+.review-toggle:hover { background: var(--bg-hover); }
+.review-toggle:focus-visible { outline: 2px solid var(--primary-ring); outline-offset: 2px; }
+/* 화살표: 접혀 있으면 아래(⌄), 펼치면 위(⌃) */
+.review-toggle::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+.review-open .review-toggle::after { transform: translateY(2px) rotate(-135deg); }
 .review-meta { margin-top: 12px; font-size: 12px; color: var(--text-muted); }
 .review-stale-body { opacity: 0.75; }
 .badge { padding: 2px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 700; }
@@ -283,6 +313,12 @@ body {
 .share-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .share-item .swatch { width: 14px; height: 14px; border-radius: var(--radius-pill); }
 .share-pct { font-weight: 800; }
+/* 리뷰를 펼쳐 카드가 길어지면(두 카드가 나란할 때만): 도넛을 크게 위에, 범례를 아래에 세로로 */
+@media (min-width: 1181px) {
+  .top-grid.review-open .share-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 28px; }
+  .top-grid.review-open .share-card .share-box { width: min(100%, 300px); }
+  .top-grid.review-open .share-legend { width: min(100%, 300px); }
+}
 .share-total { margin-top: 14px; text-align: center; font-size: 14px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 /* ---------- 차트 공통 ---------- */

@@ -184,6 +184,7 @@
     body.classList.toggle("review-stale-body", stale);
     $("review-desc").textContent = `${period.label} 거래를 분석한 AI 종합 리뷰예요.`;
 
+    $("review-toggle").hidden = true;
     if (!review || review.status !== "OK" || !review.review) {
       // 정적 화면이라 "잠시 후 다시 시도"는 맞지 않아요. 서버가 준 실시간 안내 문구(message)는 쓰지 않아요
       const reason = review && review.status === "NO_TRADES" ? NO_TRADES_REVIEW_TEXT : NO_REVIEW_TEXT;
@@ -200,6 +201,7 @@
     cols.appendChild(reviewColumn("아쉬운 점", r.weaknesses));
     cols.appendChild(reviewColumn("다음에 해 볼 것", r.suggestions));
     body.appendChild(cols);
+    updateReviewToggle([r.strengths, r.weaknesses, r.suggestions]);
 
     const parts = [`리뷰 기간 ${review.from} ~ ${review.to}`, `매도 ${review.sellCount}회`,
                    `만든 시각 ${F.kstDateTime(review.generatedAt)}`, `모델 ${review.model}`,
@@ -209,6 +211,26 @@
       : `지금 기간(${period.from} ~ ${period.to})보다 예전 기간으로 만든 리뷰예요`);
     $("review-meta").textContent = parts.join(" · ") + " · AI가 쓴 글이라 틀릴 수 있어요. 투자 권유가 아니에요.";
   }
+
+  /* 리뷰 접기/펼치기: 버튼 1개로 세 칸을 한꺼번에 (칸마다 따로 펼치면 복잡해서).
+   * 접으면 칸마다 첫 항목만 보여요. 펼친 상태는 기간을 바꿔도 그대로예요 */
+  const REVIEW_OPEN_CLASS = "review-open";
+  function updateReviewToggle(columns) {
+    const hiddenCount = columns.reduce((sum, items) => sum + Math.max((items || []).length - 1, 0), 0);
+    const button = $("review-toggle");
+    button.hidden = hiddenCount === 0;
+    button.dataset.hiddenCount = String(hiddenCount);
+    setReviewOpen($("review").classList.contains(REVIEW_OPEN_CLASS));
+  }
+  function setReviewOpen(open) {
+    const button = $("review-toggle");
+    const card = $("review");
+    card.classList.toggle(REVIEW_OPEN_CLASS, open);
+    card.closest(".top-grid").classList.toggle(REVIEW_OPEN_CLASS, open);   // 옆 거래 비중 카드도 펼친 높이에 맞춰요
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = open ? "리뷰 접기" : `전체 리뷰 펼쳐보기 (+${button.dataset.hiddenCount}개)`;
+  }
+  $("review-toggle").addEventListener("click", () => setReviewOpen(!$("review").classList.contains(REVIEW_OPEN_CLASS)));
 
   function reviewColumn(title, items) {
     const col = make("div", "review-col");
