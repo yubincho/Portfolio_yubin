@@ -71,6 +71,32 @@
 .swatch-loss { background: var(--loss); }
 .swatch-small { background: rgba(154, 163, 178, 0.35); border: 1px dashed var(--muted); }
 .chart-box { position: relative; height: 260px; }
+/* 값 있는 칸이 모두 표본 적음일 때 제목 옆에 한 번만 */
+.all-small {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border: 1px dashed var(--muted);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.all-small[hidden] { display: none; }
+/* 빈 칸(매도 없음) 안내 */
+.slot-tip {
+  position: absolute;
+  z-index: 2;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(15, 17, 21, 0.92);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.slot-tip[hidden] { display: none; }
 .chart-empty { display: grid; place-items: center; height: 100%; color: var(--muted); font-size: 14px; }
 
 /* 표: 좁은 화면에서는 가로로 밀어서 봐요 */
@@ -88,6 +114,9 @@
 .data-table .num { text-align: right; }
 .data-table tbody tr:hover { background: var(--panel-2); }
 .empty-row td { color: var(--muted); text-align: center; }
+
+/* 채팅창 열기 버튼(오른쪽 아래 고정)이 페이지 맨 아래 표·글을 가리지 않게 버튼 높이만큼 여백 */
+body { padding-bottom: 96px; }
 
 /* 채팅창 열기 버튼과 창 */
 .chat-toggle {

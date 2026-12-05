@@ -13,6 +13,7 @@
   const F = window.BA_FORMAT;
   const CONFIG = window.BITANALYZER_CONFIG;
   const SMALL_LABEL = "표본 적음";
+  const ALL_SMALL_LABEL = "모두 표본 적음 (3회 미만)";
   const COLORS = {
     profit: "#3ecf8e",
     loss: "#ff6b6b",
@@ -22,9 +23,9 @@
     insideOnFaded: "#e6e8ee",
   };
   const SMALL_ALPHA = "55";   // 표본 적은 막대의 불투명도 (16진수 2자리, 약 33%)
-  const NARROW_CHART_PX = 520;          // 차트 칸이 이보다 좁으면 "좁은 화면"
-  const MAX_COLUMNS_WHEN_NARROW = 6;    // 좁은 화면에서 세로 막대로 그릴 수 있는 칸 수
-  const ROW_PX = 34;                    // 가로 막대 한 줄 높이
+  const VALUE_AXIS_GRACE = "18%";
+  const ALWAYS_SHOW_LABELS = 7;         // 요일 7칸처럼 이 수 이하면 이름을 모두 보여 줘요
+  const VALUE_LABEL_PADDING = 44;       // 막대 위·아래 숫자(세워 쓸 때 포함) 자리
   const LABEL_GAP = 4;       // 막대 끝과 숫자 사이 간격(px)
   const INSIDE_LABEL_COLOR = "#1a1206";   // 막대 안쪽에 쓰는 숫자 색 (밝은 막대 위에서 잘 보이게)
 
@@ -80,7 +81,7 @@
     const stats = period.stats;
     renderSummary(stats.summary);
     renderReview(period.review, period);
-    renderCharts(stats);
+    renderCharts(stats, period);
     renderTrades(stats.recentTrades || []);
   }
 
@@ -150,27 +151,42 @@
   }
 
   // ---------- 차트 ----------
+  // 칸(slot): {label, row}. row가 null이면 그 칸은 매도가 없어서 막대 없이 비워 둬요 (0으로 채우지 않아요)
 
-  function renderCharts(stats) {
-    const group = (rows) => rows.map((r) => ({ label: r.label, pnl: r.realizedPnl, count: r.sellCount,
-                                               win: r.winRatePct, ret: r.returnRatePct, unit: "매도" }));
-    barChart("chart-month", group(stats.byMonth));
-    barChart("chart-market", group(stats.byMarket).sort((a, b) => b.pnl - a.pnl), { horizontal: true });
-    barChart("chart-weekday", group(stats.byWeekday));
-    barChart("chart-hour", group(stats.byHour));
-    barChart("chart-hold", stats.byHoldPeriod.map((r) => ({ label: r.label, pnl: r.realizedPnl, count: r.cycleCount,
-                                                            win: r.winRatePct, ret: r.avgReturnRatePct,
-                                                            unit: "투자", retLabel: "평균 수익률" })));
+  function renderCharts(stats, period) {
+    const group = (r) => ({ pnl: r.realizedPnl, count: r.sellCount, win: r.winRatePct, ret: r.returnRatePct,
+                            unit: "매도" });
+    const slots = (slotList, rows) => F.fillSlots(slotList, rows)
+      .map((s) => ({ label: s.label, row: s.row && group(s.row) }));
+
+    // 기간 안 첫 매도가 있던 달 ~ 기간 마지막 달 ("전체"는 2017년부터라 모든 달이면 110칸이 넘어서요)
+    const firstMonth = stats.byMonth.map((r) => r.key).sort()[0];
+    barChart("chart-month", firstMonth ? slots(F.monthSlots(`${firstMonth}-01`, period.to), stats.byMonth) : []);
+    barChart("chart-market", stats.byMarket.map((r) => ({ label: r.label, row: group(r) }))
+      .sort((a, b) => b.row.pnl - a.row.pnl), { horizontal: true });
+    barChart("chart-weekday", slots(F.weekdaySlots(), stats.byWeekday));
+    barChart("chart-hour", slots(F.hourSlots(), stats.byHour));
+    barChart("chart-hold", stats.byHoldPeriod.map((r) => ({
+      label: r.label,
+      row: { pnl: r.realizedPnl, count: r.cycleCount, win: r.winRatePct, ret: r.avgReturnRatePct,
+             unit: "투자", retLabel: "평균 수익률" },
+    })));
   }
 
-  /** 막대 하나 = 한 칸. 이익 초록·손실 빨강, 표본 적은 칸은 흐리게 + 이름 아래 "표본 적음" */
-  function barChart(canvasId, rows, { horizontal = false } = {}) {
+  /** 막대 하나 = 한 칸. 이익 초록·손실 빨강, 표본 적은 칸은 흐리게 + "표본 적음"
+   *  (값 있는 칸이 모두 표본 적음이면 칸마다 쓰지 않고 차트 제목 옆에 한 번만) */
+  function barChart(canvasId, slots, { horizontal = false } = {}) {
     const canvas = $(canvasId);
     if (charts[canvasId]) charts[canvasId].destroy();
     const box = canvas.parentElement;
-    box.querySelector(".chart-empty")?.remove();
-    canvas.hidden = rows.length === 0;
-    if (!rows.length) {
+    box.querySelectorAll(".chart-empty, .slot-tip").forEach((n) => n.remove());
+
+    const filled = slots.filter((s) => s.row);
+    const allSmall = F.allSmallSample(filled.map((s) => s.row.count));
+    setAllSmallNote(canvas, allSmall);
+
+    canvas.hidden = filled.length === 0;
+    if (!filled.length) {
       box.appendChild(make("div", "chart-empty", "이 기간에는 매도 기록이 없어요"));
       return;
     }
@@ -179,26 +195,27 @@
       return;
     }
 
-    // 좁은 화면(휴대폰)에서 칸이 많으면 세로 막대 이름·숫자가 겹쳐서 가로 막대로 바꾸고 칸 수만큼 높여요
-    if (!horizontal && box.clientWidth < NARROW_CHART_PX && rows.length > MAX_COLUMNS_WHEN_NARROW) horizontal = true;
-    box.style.height = horizontal && rows.length > MAX_COLUMNS_WHEN_NARROW ? `${rows.length * ROW_PX + 40}px` : "";
-
-    const colors = rows.map((r) => COLORS[F.tone(r.pnl)] + (F.isSmallSample(r.count) ? SMALL_ALPHA : ""));
+    const small = (s) => s.row && F.isSmallSample(s.row.count);
+    const color = (s) => (s.row ? COLORS[F.tone(s.row.pnl)] : "transparent");
     const valueAxis = {
+      grace: VALUE_AXIS_GRACE,   // 막대 끝 숫자(세워 쓴 숫자 포함)가 축 이름과 겹치지 않게 위아래 여유
       grid: { color: COLORS.grid },
       ticks: { color: COLORS.text, callback: (v) => F.compactWon(v) },
     };
-    const labelAxis = { grid: { display: false }, ticks: { color: COLORS.text, autoSkip: false } };
+    // 이름이 서로 겹치면(전체 기간의 달, 24시간) 건너뛰며 보여 줘요. 막대는 칸마다 그대로예요
+    const labelAxis = { grid: { display: false },
+                        ticks: { color: COLORS.text, autoSkip: slots.length > ALWAYS_SHOW_LABELS,
+                                 autoSkipPadding: 8, maxRotation: 0 } };
 
     charts[canvasId] = new Chart(canvas, {
       type: "bar",
       data: {
-        labels: rows.map((r) => (F.isSmallSample(r.count) ? [r.label, SMALL_LABEL] : r.label)),
+        labels: slots.map((s) => (small(s) && !allSmall ? [s.label, SMALL_LABEL] : s.label)),
         datasets: [{
-          data: rows.map((r) => Math.round(r.pnl)),
-          backgroundColor: colors,
-          borderColor: rows.map((r) => COLORS[F.tone(r.pnl)]),
-          borderWidth: rows.map((r) => (F.isSmallSample(r.count) ? 1 : 0)),
+          data: slots.map((s) => (s.row ? Math.round(s.row.pnl) : null)),
+          backgroundColor: slots.map((s) => color(s) + (small(s) ? SMALL_ALPHA : "")),
+          borderColor: slots.map(color),
+          borderWidth: slots.map((s) => (small(s) ? 1 : 0)),
           borderRadius: 4,
           maxBarThickness: 44,
         }],
@@ -207,20 +224,32 @@
         indexAxis: horizontal ? "y" : "x",
         maintainAspectRatio: false,
         animation: false,
-        layout: { padding: { top: 18, right: horizontal ? 56 : 8 } },
+        layout: { padding: { top: VALUE_LABEL_PADDING, bottom: horizontal ? 0 : VALUE_LABEL_PADDING / 2,
+                             right: horizontal ? 56 : 8 } },
         scales: horizontal ? { x: valueAxis, y: labelAxis } : { x: labelAxis, y: valueAxis },
         plugins: {
           legend: { display: false },
           tooltip: {
             callbacks: {
-              title: (items) => rows[items[0].dataIndex].label,
-              label: (item) => tooltipLines(rows[item.dataIndex]),
+              title: (items) => slots[items[0].dataIndex].label,
+              label: (item) => tooltipLines(slots[item.dataIndex].row),
             },
           },
         },
       },
-      plugins: [valueLabels(rows, horizontal)],
+      plugins: [valueLabels(slots, horizontal), emptySlotTip(slots, box, horizontal)],
     });
+  }
+
+  /** 차트 제목 옆 "모두 표본 적음 (3회 미만)" */
+  function setAllSmallNote(canvas, show) {
+    const caption = canvas.closest("figure").querySelector("figcaption");
+    let note = caption.querySelector(".all-small");
+    if (!note) {
+      note = make("span", "all-small", ALL_SMALL_LABEL);
+      caption.appendChild(note);
+    }
+    note.hidden = !show;
   }
 
   function tooltipLines(r) {
@@ -230,34 +259,76 @@
     return lines;
   }
 
-  /** 막대 끝에 부호가 붙은 손익(+1.2만, −3.4만)을 써 줘요 (색만으로 구분하지 않게) */
-  function valueLabels(rows, horizontal) {
+  /** 빈 칸(매도 없음)에 마우스를 올리면 "○○ · 매도 없음"을 보여 줘요. Chart.js 툴팁은 막대가 있는 칸에만 떠서 따로 만들어요 */
+  function emptySlotTip(slots, box, horizontal) {
+    const tip = make("div", "slot-tip");
+    tip.hidden = true;
+    box.appendChild(tip);
+    return {
+      id: "emptySlotTip",
+      afterEvent(chart, args) {
+        const e = args.event;
+        const area = chart.chartArea;
+        const inside = e.x >= area.left && e.x <= area.right && e.y >= area.top && e.y <= area.bottom;
+        const scale = horizontal ? chart.scales.y : chart.scales.x;
+        const index = inside && e.type !== "mouseout" ? Math.round(scale.getValueForPixel(horizontal ? e.y : e.x)) : -1;
+        const slot = slots[index];
+        if (!slot || slot.row) {
+          tip.hidden = true;
+          return;
+        }
+        tip.textContent = `${slot.label} · 매도 없음`;
+        tip.style.left = `${Math.min(e.x + 10, box.clientWidth - 120)}px`;
+        tip.style.top = `${Math.max(e.y - 30, 0)}px`;
+        tip.hidden = false;
+      },
+    };
+  }
+
+  /** 막대 끝에 부호가 붙은 손익(+1.2만, −3.4만)을 써 줘요 (색만으로 구분하지 않게).
+   *  칸이 좁아 가로로 안 들어가면 세로로 세워 써요 */
+  function valueLabels(slots, horizontal) {
     return {
       id: "valueLabels",
       afterDatasetsDraw(chart) {
         const { ctx } = chart;
         const bars = chart.getDatasetMeta(0).data;
+        const slotWidth = horizontal ? 0 : (chart.chartArea.right - chart.chartArea.left) / slots.length;
         ctx.save();
         ctx.font = "600 11px -apple-system, 'Malgun Gothic', sans-serif";
         bars.forEach((bar, i) => {
-          const r = rows[i];
+          const r = slots[i].row;
+          if (!r) return;
           const negative = r.pnl < 0;
           ctx.fillStyle = COLORS[F.tone(r.pnl)];
           const text = F.compactWon(r.pnl);
+          const width = ctx.measureText(text).width;
           if (horizontal) {
             ctx.textBaseline = "middle";
-            // 막대 바깥에 쓸 자리가 없으면(막대가 차트 끝까지 길면) 막대 안쪽에 어두운 글자로 써요
+            // 막대 바깥에 쓸 자리가 없으면(막대가 차트 끝까지 길면) 막대 안쪽에 써요
             const room = negative ? bar.x - chart.chartArea.left : chart.chartArea.right - bar.x;
-            const need = ctx.measureText(text).width + LABEL_GAP * 2;
+            const need = width + LABEL_GAP * 2;
             const inside = room < need && Math.abs(bar.x - bar.base) > need;   // 짧은 막대는 바깥(여백)에
             // 흐린(표본 적음) 막대는 배경이 어두워서 밝은 글자, 진한 막대는 어두운 글자
             if (inside) ctx.fillStyle = F.isSmallSample(r.count) ? COLORS.insideOnFaded : INSIDE_LABEL_COLOR;
             ctx.textAlign = negative === inside ? "left" : "right";
             ctx.fillText(text, bar.x + (negative === inside ? LABEL_GAP : -LABEL_GAP), bar.y);
-          } else {
+          } else if (width + LABEL_GAP <= slotWidth) {
             ctx.textAlign = "center";
             ctx.textBaseline = negative ? "top" : "bottom";
             ctx.fillText(text, bar.x, bar.y + (negative ? 3 : -3));
+          } else {
+            // 세로로 세워 쓰기: 막대가 숫자보다 길면 막대 안쪽 끝에, 짧으면 막대 바깥(이익 위, 손실 아래)에
+            const inside = Math.abs(bar.y - bar.base) > width + LABEL_GAP * 2;
+            if (inside) ctx.fillStyle = F.isSmallSample(r.count) ? COLORS.insideOnFaded : INSIDE_LABEL_COLOR;
+            const towardBase = negative ? -LABEL_GAP : LABEL_GAP;
+            ctx.save();
+            ctx.translate(bar.x, bar.y + (inside ? towardBase : -towardBase));
+            ctx.rotate(-Math.PI / 2);
+            ctx.textAlign = negative === inside ? "left" : "right";
+            ctx.textBaseline = "middle";
+            ctx.fillText(text, 0, 0);
+            ctx.restore();
           }
         });
         ctx.restore();
@@ -270,8 +341,8 @@
   function renderTrades(trades) {
     $("trades-count").textContent = `(기간 안 최근 ${trades.length}건)`;
     const rows = trades.map((t) => [
-      F.kstDateTime(t.soldAt), F.coin(t.market), num(F.quantity(t.quantity)), num(F.won(t.avgBuyPrice, 2)),
-      num(F.won(t.sellPrice, 2)), num(F.signedWon(t.realizedPnl), F.tone(t.realizedPnl)),
+      F.kstDateTime(t.soldAt), F.coin(t.market), num(F.quantity(t.quantity)), num(F.won(t.avgBuyPrice)),
+      num(F.won(t.sellPrice)), num(F.signedWon(t.realizedPnl), F.tone(t.realizedPnl)),
       num(F.signedPct(t.returnRatePct), t.returnRatePct === null ? null : F.tone(t.returnRatePct)),
     ]);
     fillTable("trades-body", rows, 7, "이 기간에는 매도 기록이 없어요");
@@ -279,7 +350,7 @@
 
   function renderPositions(positions) {
     const rows = positions.map((p) => [
-      F.coin(p.market), num(F.quantity(p.quantity)), num(F.won(p.avgBuyPrice, 2)),
+      F.coin(p.market), num(F.quantity(p.quantity)), num(F.won(p.avgBuyPrice)),
       F.kstDateTime(p.startedAt), num(`${p.buyCount}회`),
     ]);
     fillTable("positions-body", rows, 5, "지금 보유 중인 코인이 없어요");

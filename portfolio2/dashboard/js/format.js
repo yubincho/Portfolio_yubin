@@ -13,6 +13,7 @@
   const MIN_SAMPLE = 3;
   const MINUS = "−";   // 하이픈(-)보다 잘 보이는 빼기 기호 (−)
   const HOURS_PER_DAY = 24;
+  const QUANTITY_DIGITS = 4;   // 코인 수량은 화면에 소수 4자리까지
 
   function sign(value) {
     if (value > 0) return "+";
@@ -88,13 +89,51 @@
     return String(market).replace(/^KRW-/, "");
   }
 
-  /** 수량: 뒤쪽 0 없이 최대 8자리  예) 6, 0.12345678 */
+  /** 수량: 화면에는 소수 4자리까지 (계산 값은 그대로)  예) 6, 0.0072 */
   function quantity(value) {
-    return Number(value).toLocaleString("ko-KR", { maximumFractionDigits: 8 });
+    return Number(value).toLocaleString("ko-KR", { maximumFractionDigits: QUANTITY_DIGITS });
+  }
+
+  // ---------- 차트 칸 (매도가 없는 칸도 x축에 보여 주되, 값은 비워 둬요) ----------
+
+  const WEEKDAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];   // key 1~7 (Spring: ISO 요일)
+  const HOURS_PER_DAY_SLOTS = 24;
+
+  /** 기간(YYYY-MM-DD ~ YYYY-MM-DD)의 모든 달: [{key: "2025-06", label: "2025년 6월"}, ...] */
+  function monthSlots(from, to) {
+    let [y, m] = from.split("-").map(Number);
+    const [endY, endM] = to.split("-").map(Number);
+    const slots = [];
+    while (y < endY || (y === endY && m <= endM)) {
+      slots.push({ key: `${y}-${String(m).padStart(2, "0")}`, label: `${y}년 ${m}월` });
+      m += 1;
+      if (m > 12) { m = 1; y += 1; }
+    }
+    return slots;
+  }
+
+  function weekdaySlots() {
+    return WEEKDAY_LABELS.map((label, i) => ({ key: String(i + 1), label }));
+  }
+
+  function hourSlots() {
+    return Array.from({ length: HOURS_PER_DAY_SLOTS }, (_, h) => ({ key: String(h), label: `${h}시` }));
+  }
+
+  /** 칸마다 같은 key의 줄을 붙여요. 없으면 row: null (0으로 채우지 않아요) */
+  function fillSlots(slots, rows) {
+    const byKey = new Map(rows.map((r) => [String(r.key), r]));
+    return slots.map((s) => ({ ...s, row: byKey.get(s.key) || null }));
+  }
+
+  /** 값이 있는 칸이 모두 표본 적음인지 (값 있는 칸이 하나도 없으면 false) */
+  function allSmallSample(counts) {
+    return counts.length > 0 && counts.every(isSmallSample);
   }
 
   const api = { MIN_SAMPLE, MINUS, signedWon, compactWon, won, signedPct, pct, tone, isSmallSample, holdText,
-                kstDateTime, coin, quantity };
+                kstDateTime, coin, quantity, WEEKDAY_LABELS, monthSlots, weekdaySlots, hourSlots, fillSlots,
+                allSmallSample };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BA_FORMAT = api;
 })(typeof window !== "undefined" ? window : globalThis);

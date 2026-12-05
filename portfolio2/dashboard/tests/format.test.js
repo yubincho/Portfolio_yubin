@@ -50,5 +50,37 @@ test("시각은 한국 시간으로", () => {
 test("코인 이름과 수량", () => {
   assert.equal(F.coin("KRW-XRP"), "XRP");
   assert.equal(F.quantity(6.0), "6");
-  assert.equal(F.quantity(0.123456789), "0.12345679");
+  assert.equal(F.quantity(0.123456789), "0.1235");   // 화면에는 소수 4자리까지
+  assert.equal(F.quantity(366.71847774), "366.7185");
+});
+
+test("원화는 소수점 없이", () => {
+  assert.equal(F.won(138630712.13), "138,630,712원");
+});
+
+test("기간의 모든 달 (해를 넘어가도)", () => {
+  const slots = F.monthSlots("2025-11-15", "2026-02-03");
+  assert.deepEqual(slots.map((s) => s.key), ["2025-11", "2025-12", "2026-01", "2026-02"]);
+  assert.equal(slots[0].label, "2025년 11월");
+});
+
+test("요일 7칸, 시간 24칸", () => {
+  assert.deepEqual(F.weekdaySlots().map((s) => s.label), ["월", "화", "수", "목", "금", "토", "일"]);
+  const hours = F.hourSlots();
+  assert.equal(hours.length, 24);
+  assert.deepEqual([hours[0].key, hours[23].label], ["0", "23시"]);
+});
+
+test("매도가 없는 칸은 0이 아니라 비워 둔다", () => {
+  const filled = F.fillSlots(F.weekdaySlots(), [{ key: "3", realizedPnl: -5 }, { key: 7, realizedPnl: 2 }]);
+  assert.equal(filled.length, 7);
+  assert.equal(filled[0].row, null);
+  assert.equal(filled[2].row.realizedPnl, -5);
+  assert.equal(filled[6].row.realizedPnl, 2);   // key가 숫자여도 맞춰요
+});
+
+test("모두 표본 적음인지", () => {
+  assert.equal(F.allSmallSample([1, 2, 1]), true);
+  assert.equal(F.allSmallSample([1, 5]), false);
+  assert.equal(F.allSmallSample([]), false);
 });
