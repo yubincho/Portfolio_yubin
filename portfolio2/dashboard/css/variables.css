@@ -1,117 +1,86 @@
 /*
  * 색·그림자·모서리는 모두 여기서만 정해요 (dashboard.css, chat.css, dashboard.js는 이 변수만 써요).
- * 밝은 테마: 연한 하늘색 배경 + 흰 반투명 카드 + 파랑 강조. 이익 초록 · 손실 빨강 규칙은 테마와 상관없이 그대로예요.
+ * 디자인(2026-12-06 사용자 시안): 흰 바탕 + 연두 강조 + 얇은 회색 테두리 카드.
+ * 이익 초록 · 손실 빨강 규칙은 디자인과 상관없이 그대로예요.
  */
 :root {
-    /* 01. 브랜드(강조) 파랑 */
-    --primary: #1D7CF2;
-    --primary-dark: #1560C4;
-    --primary-light: #64B5F6;
-    --primary-soft: #E6F1FF;
-    --primary-ring: rgba(29, 124, 242, 0.35);
+    /* 01. 강조 연두 (메뉴·탭·아이콘·도넛) */
+    --accent: #8CD43A;
+    --accent-dark: #5FA821;
+    --accent-soft: #EEF8DF;       /* 선택된 메뉴·탭 · 한 줄 요약 바탕 */
+    --accent-line: #D5EDB6;
+    /* 채팅창 버튼처럼 흰 글자가 올라가는 곳은 진한 초록 */
+    --primary: #4F9A1B;
+    --primary-dark: #3D7A12;
+    --primary-soft: #EEF8DF;
+    --primary-ring: rgba(95, 168, 33, 0.35);
 
-    /* 02. 배경: 연한 하늘색 그라데이션 + 위쪽에 부드러운 구름 모양 빛 */
-    --bg-page: #EEF5FD;
-    --bg-gradient:
-        radial-gradient(ellipse 55% 320px at 72% -40px, rgba(147, 197, 253, 0.55), transparent 70%),
-        radial-gradient(ellipse 40% 260px at 10% 0, rgba(186, 230, 253, 0.6), transparent 70%),
-        linear-gradient(170deg, #DCEBFC 0%, #EEF5FD 38%, #F6FAFF 70%, #E6F0FC 100%);
+    /* 02. 바탕 */
+    --bg-page: #FFFFFF;
+    --bg-side: #FBFCFA;           /* 왼쪽 메뉴 */
+    --bg-card: #FFFFFF;
+    --bg-soft: #F6F8F4;           /* 표 머리, 안내 상자, 합계 칩 */
+    --bg-hover: #F3F6EF;
+    --glass-border: #E7EAEE;      /* 채팅창 테두리 (이름은 예전 그대로) */
+    --glass-blur: 0px;
 
-    /* 02-1. 맨 위 노드 배경 (연하게: 글자보다 눈에 띄지 않게) */
-    --node-line: rgba(29, 124, 242, 0.22);
-    --node-dot: rgba(29, 124, 242, 0.5);
-    --node-accent: rgba(139, 92, 246, 0.4);
-    --node-band-height: 300px;
-    --node-card-opacity: 0.7;   /* 거래 비중 카드 안 노드는 머리 띠보다 더 연하게 */
-
-    /* 03. 카드 (흰 반투명 + 흐림) */
-    --bg-card: #FFFFFF;                          /* 꽉 찬 흰색: 도넛 조각 사이 선 등 */
-    --bg-glass: rgba(255, 255, 255, 0.74);
-    --bg-glass-strong: rgba(255, 255, 255, 0.9);
-    --glass-border: rgba(255, 255, 255, 0.85);
-    --glass-blur: 14px;
-    --bg-soft: #F4F8FE;                          /* 카드 안 칸 (표 머리, 안내 상자) */
-    --bg-hover: #EEF5FF;
-    --bg-active: rgba(29, 124, 242, 0.1);
-
-    /* 04. 글자 */
-    --text-primary: #0F1B2D;
-    --text-body: #1E293B;
-    --text-secondary: #5B6B82;
-    --text-muted: #8492A6;
+    /* 03. 글자 */
+    --text-primary: #111418;
+    --text-body: #1F2937;
+    --text-secondary: #5E6670;
+    --text-muted: #98A0A9;
     --text-white: #FFFFFF;
-    --base-font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;   /* 기본 글꼴 (예전 디자인 그대로) */
-    /* 카드 제목 (AI 매매 리뷰, 종목별 거래 비중, 승률 …): 모두 같은 글꼴 · 크기 · 굵기 */
-    --title-font: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    --title-size: clamp(18px, 1.5vw, 21px);
-    --title-weight: 800;   /* 이 PC의 Pretendard는 700이 SemiBold로 그려져서, 시안처럼 굵게 보이는 800 */
-    --report-font: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-    --report-caption: #55657C;
-    --report-ink: #0F1B2D;
+    --base-font: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, "Segoe UI", sans-serif;
+    --title-font: var(--base-font);
+    --title-size: clamp(18px, 1.35vw, 20px);
+    --title-weight: 800;          /* 이 PC의 Pretendard는 700이 SemiBold로 그려져서 800 */
+    --report-font: var(--base-font);
+    --report-ink: #111418;
 
-    /* 05. 선 */
-    --border-color: #E3EAF4;
-    --divider-color: #E8EEF6;
+    /* 04. 선 · 그림자 · 모서리 */
+    --border-color: #E7EAEE;
+    --divider-color: #EEF0F3;
+    --shadow-card: 0 2px 10px rgba(17, 20, 24, 0.04);
+    --shadow-floating: 0 10px 26px rgba(79, 154, 27, 0.32);
+    --shadow-panel: 0 24px 60px rgba(17, 20, 24, 0.18);
+    --radius-card: 16px;
+    --radius-inner: 12px;
+    --radius-small: 10px;
+    --radius-pill: 999px;
+    --spacing-card: 20px;
+    --spacing-grid: 18px;
+    --spacing-section: 24px;
+    --rail: 230px;                /* 왼쪽 메뉴 폭 */
 
-    /* 06. 이익(초록) · 손실(빨강) — 디자인이 바뀌어도 이 규칙은 그대로 */
-    --profit-color: #15803D;     /* 글자 */
-    --profit-icon: #22C55E;
-    --profit-bar: #57C78A;       /* 막대 */
-    --profit-bg: #E8F8EF;
-    --loss-color: #E11D2E;
-    --loss-icon: #EF4444;
-    --loss-bar: #F47B87;
-    --loss-bg: #FFEEF0;
+    /* 05. 이익(초록) · 손실(빨강) */
+    --profit-color: #2F9E44;      /* 글자 */
+    --profit-bar: #A8E063;        /* 막대 */
+    --profit-bg: #F1FAE6;         /* 총 손익 카드 바탕 (이익일 때) */
+    --profit-border: #CBEA9F;
+    --profit-pill: #DDF3C6;
+    --loss-color: #E5484D;
+    --loss-bar: #F5A3A6;
+    --loss-bg: #FFF2F2;
+    --loss-border: #F6C2C4;
+    --loss-pill: #FFE1E2;
 
-    /* 07. 총 실현 손익 카드 (주황 강조: 진한 주황·갈색 광택 + 빛나는 테두리) */
-    --hero-gradient: linear-gradient(125deg, #D9681A 0%, #A9470F 30%, #7E3209 58%, #A44511 80%, #D06A1C 100%);
-    --hero-glow:
-        radial-gradient(ellipse 60% 70% at 8% 0, rgba(255, 170, 80, 0.55), transparent 70%),
-        radial-gradient(ellipse 50% 60% at 100% 100%, rgba(255, 150, 60, 0.35), transparent 70%);
-    --hero-text: #FFFFFF;
-    --hero-text-soft: rgba(255, 255, 255, 0.86);
-    --hero-border: rgba(255, 178, 102, 0.95);
-    --hero-shadow: 0 0 0 1px rgba(255, 190, 120, 0.6), 0 0 22px rgba(255, 140, 40, 0.5), 0 14px 30px rgba(150, 60, 10, 0.35);
-    --hero-wave-line: #FFB362;
-    --hero-wave-glow: rgba(255, 150, 60, 0.8);
-    --hero-wave-fill: rgba(255, 160, 80, 0.16);
-    /* 수익률·수수료 알약: 카드 색이 비치는 반투명 바탕 + 같은 색 계열의 밝은 테두리 + 안쪽 은은한 빛 */
-    --hero-pill-bg: linear-gradient(180deg, rgba(255, 214, 178, 0.2) 0%, rgba(255, 170, 110, 0.1) 100%);
-    --hero-pill-border: rgba(255, 206, 160, 0.55);
-    --hero-pill-glow: inset 0 1px 0 rgba(255, 240, 225, 0.35), inset 0 0 10px rgba(255, 190, 130, 0.18), 0 2px 8px rgba(90, 30, 0, 0.18);
-    --hero-pill-text: #FFF3E8;
-    /* 수익률 숫자 칸: 손실이면 연한 연어색(분홍) 바탕 + 빨강, 이익이면 연초록 바탕 + 초록 */
-    --hero-loss-chip: linear-gradient(180deg, #FFD3CC 0%, #FFB4AA 100%);
-    --hero-loss-chip-text: #EE2B35;
-    --hero-profit-chip: linear-gradient(180deg, #DDF8E7 0%, #BDEFD2 100%);
-    --hero-profit-chip-text: #14843C;
-    --hero-chip-glow: 0 0 10px rgba(255, 170, 150, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
-    /* 주황 위 큰 숫자: 진한 초록·빨강은 안 읽혀서 아주 연한 초록·분홍 (부호 +/−는 그대로 붙어요) */
-    --hero-value-profit: #E3FCEB;
-    --hero-value-loss: #FFE8EC;
-    --hero-value-shadow: 0 2px 10px rgba(80, 25, 0, 0.35);
-    /* 동전 아이콘 */
-    --coin-light: #FFE98F;
-    --coin-mid: #F6B92B;
-    --coin-dark: #C27A0C;
-    --coin-rim: rgba(255, 250, 220, 0.85);
-    --coin-shadow: drop-shadow(0 2px 3px rgba(90, 35, 0, 0.45));
+    /* 06. 요약 카드 */
+    --kpi-icon: #5FA821;
+    --info-icon: #98A0A9;
+    --winrate-win: #8CD43A;       /* 승률 고리 (끝이 둥근 연두) */
+    --winrate-rest: #ECEEF1;
 
-    /* 08. 요약 카드 아이콘 */
-    --stat-icon: #1D7CF2;
-    --stat-icon-bg: transparent;   /* 아이콘 뒤 하늘색 바탕 없음 (다시 넣으려면 여기만 바꾸기) */
+    /* 07. AI 리뷰 */
+    --ai-good-border: #CBEA9F;
+    --ai-good-icon: #8CD43A;
+    --ai-bad: #E5484D;
+    --ai-bad-border: #F6C2C4;
+    --ai-bad-icon: #E5484D;
+    --ai-next-border: #D5EDB6;
+    --ai-next-icon: #5FA821;
+    --ai-quote-mark: #5FA821;
 
-    /* 09. AI 리뷰 */
-    --ai-card-bg: linear-gradient(120deg, rgba(255, 255, 255, 0.92) 0%, rgba(232, 243, 255, 0.9) 60%, rgba(214, 233, 255, 0.92) 100%);
-    --ai-good: #15803D;
-    --ai-good-icon: #22C55E;
-    --ai-bad: #DC2626;
-    --ai-bad-icon: #EF4444;
-    --ai-next: #7C3AED;
-    --ai-next-icon: #8B5CF6;
-    --ai-col-bg: rgba(255, 255, 255, 0.95);
-
-    /* 10. 로봇 아이콘 (AI 리뷰 카드 오른쪽 위) */
+    /* 08. 로봇 아이콘 (빛 선은 안 그려요) */
     --robot-shell: #FFFFFF;
     --robot-shell-mid: #F1F5FB;
     --robot-shell-shade: #C9D6E8;
@@ -124,46 +93,45 @@
     --robot-ball-light: #7FC3FF;
     --robot-gloss: rgba(255, 255, 255, 0.85);
     --robot-visor-gloss: rgba(255, 255, 255, 0.22);
-    --robot-ray: #FFB020;
-    /* 로봇 뒤 주황빛 (총 실현 손익 카드 색과 이어지게) → 리뷰 카드의 파란 바탕으로 흐려져요 */
-    --robot-halo-inner: rgba(255, 160, 75, 0.8);
-    --robot-halo-mid: rgba(255, 190, 130, 0.42);
-    --robot-halo-outer: rgba(255, 220, 190, 0);
-    --robot-drop: drop-shadow(0 8px 14px rgba(230, 120, 40, 0.35));
+    --robot-drop: drop-shadow(0 8px 12px rgba(17, 20, 24, 0.12));
 
-    /* 11. 종목별 거래 비중 (초록·빨강은 손익 색이라 안 써요) */
-    --chart-xrp-start: #26DBEB;
-    --chart-xrp-middle: #18C7FD;
-    --chart-xrp-end: #40BEFC;
-    --chart-usdt: #94E7CE;
-    --chart-btc: #D6BBFC;
-    --chart-doge: #FFDAAA;
-    --chart-ondo: #64B5F6;
-    --chart-extra-1: #A5B4FC;
-    --chart-extra-2: #F0ABFC;
-    --chart-extra-3: #FDE68A;
-    --chart-extra-4: #D4A373;
-    --chart-extra-5: #7C9CBF;
+    /* 09. 종목별 거래 비중 도넛 (코인마다 색 고정 · 연두 계열) */
+    --chart-xrp-start: #8CD43A;
+    --chart-xrp-middle: #8CD43A;
+    --chart-xrp-end: #9ADB4E;
+    --chart-usdt: #C9EE9A;
+    --chart-btc: #9FE3C4;
+    --chart-doge: #C8C3F5;
+    --chart-ondo: #E3E6EA;
+    --chart-extra-1: #B8E0F5;
+    --chart-extra-2: #F5D9A8;
+    --chart-extra-3: #F0C4E4;
+    --chart-extra-4: #D4E6B5;
+    --chart-extra-5: #CFD5DD;
 
-    /* 11-1. 승률 카드 안 작은 도넛 (사용자 시안: 이긴 매도 청록 + 나머지 연회색 바탕 고리) */
-    --winrate-win: #02E2DE;
-    --winrate-rest: #DFE4EB;
+    /* 10. 코인 동그라미 아이콘 (표) */
+    --coin-default: #98A0A9;
+    --coin-xrp: #23292F;
+    --coin-btc: #F7931A;
+    --coin-usdt: #26A17B;
+    --coin-doge: #C2A633;
+    --coin-ondo: #1B3B6F;
+    --coin-eth: #627EEA;
+    --coin-sol: #9945FF;
 
-    /* 12. 공통 차트 */
-    --chart-grid: #E6EDF6;
-    --chart-label: #7F8DA1;
-    --chart-low-sample: #CBD5E1;
-    --tooltip-bg: rgba(15, 27, 45, 0.92);
+    /* 11. 공통 차트 */
+    --chart-grid: #EEF0F3;
+    --chart-label: #5E6670;
+    --chart-low-sample: #D9DDE3;
+    --tooltip-bg: rgba(17, 20, 24, 0.92);
     --tooltip-text: #FFFFFF;
 
-    /* 13. 표 */
-    --table-header-bg: #F1F6FC;
-    --table-row-hover: #F0F7FF;
-    --table-border: #E8EEF6;
-    --table-head-gradient: linear-gradient(90deg, #1D7CF2, #22B8E6);
-    --table-head-text: #FFFFFF;
+    /* 12. 표 */
+    --table-header-bg: #F6F8F4;
+    --table-row-hover: #F7FAF3;
+    --table-border: #EEF0F3;
 
-    /* 14. 안내 색 (예시 모드, 경고, 오류) */
+    /* 13. 안내 색 (예시 모드, 경고, 오류) */
     --ok: #16A34A;
     --warn: #8A5A00;
     --warn-dot: #F59E0B;
@@ -173,29 +141,10 @@
     --error-bg: #FFECEE;
     --error-border: #F7B6BE;
 
-    /* 15. 채팅창 */
-    --chat-panel-bg: #FFFFFF;   /* 대화 글자가 뒤 화면과 겹쳐 보이지 않게 꽉 찬 흰색 */
-    --chat-user-bg: #1D7CF2;
+    /* 14. 채팅창 */
+    --chat-panel-bg: #FFFFFF;
+    --chat-user-bg: #4F9A1B;
     --chat-user-text: #FFFFFF;
-    --chat-bot-bg: #F2F7FE;
-    --chat-input-bg: #F5F9FE;
-    --chat-backdrop: rgba(15, 27, 45, 0.18);
-
-    /* 16. 그림자 */
-    --shadow-card: 0 8px 24px rgba(30, 90, 170, 0.08), 0 1px 2px rgba(15, 27, 45, 0.04);
-    --shadow-card-hover: 0 12px 30px rgba(30, 90, 170, 0.13), 0 1px 2px rgba(15, 27, 45, 0.05);
-    --shadow-inner-card: 0 4px 14px rgba(30, 90, 170, 0.09);
-    --shadow-pill: 0 2px 6px rgba(30, 90, 170, 0.1);
-    --shadow-floating: 0 12px 30px rgba(29, 124, 242, 0.35);
-    --shadow-panel: 0 24px 60px rgba(15, 27, 45, 0.22);
-
-    /* 17. 모서리 · 간격 */
-    --radius-card: 20px;
-    --radius-inner: 14px;
-    --radius-small: 10px;
-    --radius-pill: 999px;
-    --spacing-card: 20px;
-    --spacing-grid: 18px;
-    --spacing-section: 22px;
-    --rail: clamp(196px, 15vw, 236px);   /* 왼쪽 메뉴 폭 */
+    --chat-bot-bg: #F6F8F4;
+    --chat-input-bg: #F8FAF6;
 }

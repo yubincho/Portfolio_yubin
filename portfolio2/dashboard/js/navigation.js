@@ -10,14 +10,17 @@ function setCurrent(index) {
     else link.removeAttribute("aria-current");
   });
 }
+/* 메뉴 순서와 화면 속 섹션 순서가 달라서(시안대로 메뉴를 놓았어요), 메뉴 순서가 아니라 화면 위치로 골라요:
+ * 위쪽 선을 지난 섹션 중 가장 아래에 있는 섹션 = 지금 보는 섹션 */
 function syncNavigation() {
+  const tops = sections.map((section) => (section ? section.getBoundingClientRect().top : Infinity));
   const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - PAGE_END_TOLERANCE;
-  if (atBottom) return setCurrent(sections.length - 1);
-  let current = 0;
-  sections.forEach((section, i) => {
-    if (section && section.getBoundingClientRect().top <= ACTIVE_LINE_PX) current = i;
-  });
-  setCurrent(current);
+  const lowest = (indexes) => indexes.reduce((best, i) => (tops[i] > tops[best] ? i : best));
+  const all = tops.map((_, i) => i);
+  const passed = all.filter((i) => tops[i] <= ACTIVE_LINE_PX);
+  if (atBottom) return setCurrent(lowest(all));                  // 맨 아래: 화면에서 가장 아래 섹션
+  if (!passed.length) return setCurrent(tops.indexOf(Math.min(...tops)));   // 아직 아무것도 안 지남: 맨 위 섹션
+  setCurrent(lowest(passed));
 }
 let navFrame = 0;
 window.addEventListener("scroll", () => {

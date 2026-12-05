@@ -7,98 +7,100 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- 차트 라이브러리는 이것 하나만 (버전 고정) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="css/variables.css?v=1170eb47f3">
+  <link rel="stylesheet" href="css/variables.css?v=2066cc9df2">
   <link rel="stylesheet" href="css/chat.css?v=db6a616c3f">
-  <link rel="stylesheet" href="css/dashboard.css?v=dd54c1add0">
+  <link rel="stylesheet" href="css/dashboard.css?v=acdc632f53">
 </head>
 <body>
   <header class="brand-bar">
     <div class="brand-inner">
       <a class="brand" href="#overview" aria-label="BitAnalyzer 대시보드 맨 위로">
-        <img class="brand-logo" src="bitAnalyzer_logo.jpg" alt="" width="40" height="40">
+        <svg class="brand-mark" viewBox="0 0 24 22" aria-hidden="true"><rect class="brand-bar-1" x="1" y="13" width="5" height="8" rx="1.5"/><rect class="brand-bar-2" x="9" y="8" width="5" height="13" rx="1.5"/><rect class="brand-bar-3" x="17" y="2" width="5" height="19" rx="1.5"/></svg>
         BitAnalyzer
       </a>
+      <!-- 메뉴 순서는 시안대로. 지금 보는 섹션 표시는 navigation.js가 화면 위치로 정해요 -->
       <nav aria-label="대시보드 바로가기">
-        <a href="#overview"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>대시보드</a>
-        <a href="#review"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M12 3v4m-4 6v1m8-1v1m-6 3h4"/></svg>AI 리뷰</a>
-        <a href="#analysis"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 16l4-5 4 2 6-8"/></svg>수익 분석</a>
-        <a href="#trades"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>거래 내역</a>
-        <a href="#positions"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 4 16 4 16 0V6M4 12v6c0 4 16 4 16 0v-6"/></svg>코인 현황</a>
+        <a href="#overview"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>대시보드</a>
+        <a href="#trades"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg>거래 내역</a>
+        <a href="#review"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3l1.8 4.7 4.7 1.8-4.7 1.8L10 16l-1.8-4.7L3.5 9.5l4.7-1.8zM18 14l.9 2.1 2.1.9-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/></svg>AI 리뷰</a>
+        <a href="#positions"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>코인 현황</a>
+        <a href="#analysis"><svg class="sidebar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-5M10 20V9M15 20v-8M20 20V5"/></svg>수익 분석</a>
       </nav>
     </div>
   </header>
+
   <main class="workspace">
-    <!-- 맨 위 노드(점과 선) 배경: 장식이라 화면 읽기 프로그램은 건너뛰어요 (js/node-background.js가 그려요) -->
-    <canvas class="header-nodes node-bg" data-layout="header" aria-hidden="true"></canvas>
     <div id="overview" class="overview">
       <div>
         <p class="overview-caption">개인 암호화폐 거래 분석</p>
         <h1>매매 대시보드</h1>
-        <p class="overview-sub">빗썸 매매 기록을 평균 단가로 계산한 실현 손익과 AI 리뷰</p>
       </div>
       <div class="period-control">
         <div id="period-tabs" class="period-tabs" role="tablist" aria-label="기간 선택"></div>
-        <p id="period-range" class="period-range"></p>
+        <p class="period-range" title="한국 시간 기준">
+          <svg class="range-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <span id="period-range"></span>
+        </p>
       </div>
     </div>
     <p id="load-error" class="card notice-error" role="alert" hidden></p>
 
-    <!-- 요약 카드: 총 실현 손익만 주황으로 강조 -->
+    <!-- 요약 카드 4개: 총 실현 손익은 손실이면 연분홍, 이익이면 연두 카드 -->
     <section aria-label="기간 요약" class="summary-grid">
-      <div class="card stat stat-hero">
-        <!-- 오른쪽으로 흐르는 빛 물결 (장식) -->
-        <svg class="hero-wave" viewBox="0 0 300 160" preserveAspectRatio="none" aria-hidden="true">
-          <path class="hero-wave-fill" d="M0 150C70 140 95 82 150 92S238 54 300 30V160H0Z"/>
-          <path class="hero-wave-line" d="M40 128C95 122 118 70 168 80S248 44 300 26"/>
-        </svg>
-        <p class="stat-label"><svg class="hero-coins" viewBox="0 5 40 40" aria-hidden="true"><defs><linearGradient id="coinFaceFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--coin-light)"/><stop offset="1" style="stop-color:var(--coin-mid)"/></linearGradient><linearGradient id="coinSideFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--coin-mid)"/><stop offset="1" style="stop-color:var(--coin-dark)"/></linearGradient></defs><path class="coin-side" d="M16 25v4a10 4 0 0 0 20 0v-4Z"/><ellipse class="coin-face" cx="26" cy="25" rx="10" ry="4"/><ellipse class="coin-rim" cx="26" cy="25" rx="7" ry="2.6"/><path class="coin-side" d="M16 19v4a10 4 0 0 0 20 0v-4Z"/><ellipse class="coin-face" cx="26" cy="19" rx="10" ry="4"/><ellipse class="coin-rim" cx="26" cy="19" rx="7" ry="2.6"/><path class="coin-side" d="M5 31v4a10 4 0 0 0 20 0v-4Z"/><ellipse class="coin-face" cx="15" cy="31" rx="10" ry="4"/><ellipse class="coin-rim" cx="15" cy="31" rx="7" ry="2.6"/><path class="coin-side" d="M5 25v4a10 4 0 0 0 20 0v-4Z"/><ellipse class="coin-face" cx="15" cy="25" rx="10" ry="4"/><ellipse class="coin-rim" cx="15" cy="25" rx="7" ry="2.6"/><path class="coin-side" d="M5 19v4a10 4 0 0 0 20 0v-4Z"/><ellipse class="coin-face" cx="15" cy="19" rx="10" ry="4"/><ellipse class="coin-rim" cx="15" cy="19" rx="7" ry="2.6"/></svg>총 실현 손익</p>
+      <div id="pnl-card" class="card stat stat-pnl">
+        <p class="stat-label">총 실현 손익 <span class="info" tabindex="0" title="평균 단가(이동평균법)로 계산한, 판 코인의 손익이에요">i</span></p>
         <p id="stat-pnl" class="stat-value">–</p>
         <p id="stat-pnl-sub" class="stat-sub"></p>
+        <!-- 매도마다 더해 간 손익 (작은 선, 장식에 가까워서 숫자는 위에 있어요) -->
+        <svg id="pnl-spark" class="pnl-spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
       </div>
       <div class="card stat stat-with-donut">
         <div class="min-w-0">
-          <p class="stat-label"><span class="stat-icon-wrap" aria-hidden="true"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 9.7A10 10 0 1 1 14.3 3M16.5 11.8a5.5 5.5 0 1 1-5-5"/><circle cx="11.5" cy="12.5" r="1"/><path d="m11.5 12.5 8-8m-2.7 2.7.4-3.6L20 1v3l3 .1-2.8 2.7z"/></svg></span>승률</p>
+          <p class="stat-label">승률 <span class="info" tabindex="0" title="매도 1번을 1판으로 보고, 이익이 난 매도의 비율이에요">i</span></p>
           <p id="stat-win" class="stat-value">–</p>
           <p id="stat-win-sub" class="stat-sub"></p>
         </div>
-        <!-- 이긴 매도(초록) / 진 매도(빨강) 비율 -->
-        <div class="mini-donut"><canvas id="chart-winloss" role="img" aria-label="이긴 매도와 진 매도 비율 도넛 차트"></canvas></div>
+        <!-- 이긴 매도 비율 고리 (끝이 둥근 연두) + 가운데 % -->
+        <div class="mini-donut"><canvas id="chart-winloss" role="img" aria-label="이긴 매도 비율 도넛 차트"></canvas><span id="winloss-center" class="mini-donut-center" aria-hidden="true"></span></div>
       </div>
-      <div class="card stat">
-        <p class="stat-label"><span class="stat-icon-wrap" aria-hidden="true"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16m-5-5 5 5-5 5M20 17H4m5-5-5 5 5 5"/></svg></span>매도 횟수</p>
+      <div class="card stat stat-with-icon">
+        <p class="stat-label">매도 횟수 <span class="info" tabindex="0" title="기간 안에 판 횟수예요 (외부에서 입금한 코인을 판 것은 빼요)">i</span></p>
         <p id="stat-sells" class="stat-value">–</p>
         <p id="stat-sells-sub" class="stat-sub"></p>
+        <svg class="kpi-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12v18M20 8v20M32 6v16"/><rect x="5" y="16" width="6" height="10" rx="1.5"/><rect x="17" y="12" width="6" height="11" rx="1.5"/><rect x="29" y="9" width="6" height="9" rx="1.5"/></svg>
       </div>
-      <div class="card stat">
-        <p class="stat-label"><span class="stat-icon-wrap" aria-hidden="true"><svg class="stat-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="18" rx="2.2"/><path d="M7 1.5v5M17 1.5v5M3 9h18"/><g fill="currentColor" stroke="none"><rect x="6" y="12" width="2.4" height="2.4" rx=".45"/><rect x="10.8" y="12" width="2.4" height="2.4" rx=".45"/><rect x="15.6" y="12" width="2.4" height="2.4" rx=".45"/><rect x="6" y="16.5" width="2.4" height="2.4" rx=".45"/><rect x="10.8" y="16.5" width="2.4" height="2.4" rx=".45"/><rect x="15.6" y="16.5" width="2.4" height="2.4" rx=".45"/></g></svg></span>평균 보유 기간</p>
+      <div class="card stat stat-with-icon">
+        <p class="stat-label">평균 보유 기간 <span class="info" tabindex="0" title="0개에서 시작해 다 팔 때까지(끝난 투자)의 평균이에요">i</span></p>
         <p id="stat-hold" class="stat-value">–</p>
         <p id="stat-hold-sub" class="stat-sub"></p>
+        <svg class="kpi-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="4"/><path d="M5 16h30M13 4v8M27 4v8"/></svg>
       </div>
     </section>
 
     <!-- 첫 화면 1줄: AI 리뷰(넓게) | 종목별 거래 비중 -->
     <div class="top-grid">
       <section id="review" aria-labelledby="review-title" class="card review-card">
-        <!-- 직접 그린 로봇 (장식이라 화면 읽기 프로그램은 건너뛰어요) -->
-        <svg class="review-robot" viewBox="0 0 160 132" aria-hidden="true">
+        <div class="review-top">
+          <!-- 직접 그린 로봇 (장식이라 화면 읽기 프로그램은 건너뛰어요) -->
+          <svg class="review-robot" viewBox="0 0 160 132" aria-hidden="true">
           <defs>
-            <radialGradient id="robotShellFill" cx="0.36" cy="0.28" r="0.8">
-              <stop offset="0" style="stop-color:var(--robot-shell)"/>
-              <stop offset="0.6" style="stop-color:var(--robot-shell-mid)"/>
-              <stop offset="1" style="stop-color:var(--robot-shell-shade)"/>
-            </radialGradient>
-            <linearGradient id="robotVisorFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" style="stop-color:var(--robot-visor-top)"/>
-              <stop offset="1" style="stop-color:var(--robot-visor)"/>
-            </linearGradient>
-            <radialGradient id="robotBallFill" cx="0.35" cy="0.3" r="0.75">
-              <stop offset="0" style="stop-color:var(--robot-ball-light)"/>
-              <stop offset="1" style="stop-color:var(--robot-accent)"/>
-            </radialGradient>
-            <filter id="robotEyeGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="1.8" result="blur"/>
-              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
+          <radialGradient id="robotShellFill" cx="0.36" cy="0.28" r="0.8">
+          <stop offset="0" style="stop-color:var(--robot-shell)"/>
+          <stop offset="0.6" style="stop-color:var(--robot-shell-mid)"/>
+          <stop offset="1" style="stop-color:var(--robot-shell-shade)"/>
+          </radialGradient>
+          <linearGradient id="robotVisorFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--robot-visor-top)"/>
+          <stop offset="1" style="stop-color:var(--robot-visor)"/>
+          </linearGradient>
+          <radialGradient id="robotBallFill" cx="0.35" cy="0.3" r="0.75">
+          <stop offset="0" style="stop-color:var(--robot-ball-light)"/>
+          <stop offset="1" style="stop-color:var(--robot-accent)"/>
+          </radialGradient>
+          <filter id="robotEyeGlow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="1.8" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
           </defs>
           <!-- 반짝 빛 -->
           <path class="robot-ray" d="M30 34 21 26M24 50H12M38 22l-4-11M130 34l9-8M136 50h12M122 22l4-11"/>
@@ -121,60 +123,77 @@
           <rect class="robot-visor" x="49" y="44" width="62" height="40" rx="20"/>
           <path class="robot-visor-gloss" d="M58 52c6-5 16-6 26-5-11 1-19 4-24 9Z"/>
           <g class="robot-face" filter="url(#robotEyeGlow)">
-            <path d="M62 67q6.5-8 13 0M85 67q6.5-8 13 0"/>
-            <path d="M72 74q8 6 16 0"/>
+          <path d="M62 67q6.5-8 13 0M85 67q6.5-8 13 0"/>
+          <path d="M72 74q8 6 16 0"/>
           </g>
-        </svg>
-        <div class="review-head">
-          <h2 id="review-title" class="section-title">AI 매매 리뷰</h2>
-          <span id="review-stale" class="badge badge-warn" hidden>예전 분석이에요</span>
+          </svg>
+          <div class="review-intro">
+            <div class="review-head">
+              <h2 id="review-title" class="review-title">AI 매매 리뷰</h2>
+              <span id="review-stale" class="badge badge-warn" hidden>예전 분석이에요</span>
+            </div>
+            <p id="review-desc" class="review-desc"></p>
+            <p id="review-headline" class="review-headline" hidden></p>
+          </div>
         </div>
         <div id="review-body" class="review-body"></div>
         <p id="review-meta" class="review-meta"></p>
       </section>
       <figure class="card share-card">
-        <canvas class="node-bg" data-layout="card" aria-hidden="true"></canvas>
-        <figcaption class="section-title">종목별 거래 비중 <span class="hint">(판 금액 기준)</span></figcaption>
+        <figcaption class="section-title">종목별 거래 비중 <span class="info" tabindex="0" title="판 금액 기준이에요. 5종을 넘으면 위 4종 + 기타">i</span></figcaption>
         <div class="share-wrap">
-          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas><div class="share-center" hidden></div></div>
+          <div class="chart-box share-box"><canvas id="chart-share" role="img" aria-label="종목별 판 금액 비중 도넛 차트"></canvas><div class="share-center" hidden>거래 비중</div></div>
           <ul id="share-legend" class="share-legend" aria-label="종목별 비중"></ul>
         </div>
+        <p id="share-total" class="share-total"></p>
       </figure>
     </div>
 
-    <!-- 수익 분석: 범례는 첫 손익 차트 위에 한 번 -->
-    <section id="analysis" class="analysis" aria-label="수익 분석">
-      <p class="legend">
-        <span class="legend-item"><i class="swatch swatch-profit"></i>이익 (+)</span>
-        <span class="legend-item"><i class="swatch swatch-loss"></i>손실 (−)</span>
-        <span class="legend-item"><i class="swatch swatch-small"></i>표본 적음 (3회 미만, 흐리게 · 참고만)</span>
-      </p>
-      <!-- 첫 화면 2줄: 종목별 손익 | 월별 손익 | 최근 매도 5건 -->
-      <div class="mid-grid">
-        <figure class="card">
-          <figcaption class="section-title">종목별 실현 손익</figcaption>
-          <div class="chart-box"><canvas id="chart-market" role="img" aria-label="종목별 실현 손익 막대 차트"></canvas></div>
-        </figure>
-        <figure class="card">
-          <figcaption class="section-title">월별 실현 손익 <span class="hint">(기간 안 첫 매도 달부터, 빈 칸은 매도 없음)</span></figcaption>
-          <div class="chart-box"><canvas id="chart-month" role="img" aria-label="월별 실현 손익 막대 차트"></canvas></div>
-        </figure>
-        <section id="trades" aria-labelledby="trades-title" class="card trades-card">
-          <h2 id="trades-title" class="section-title">최근 매도 <span id="trades-count" class="hint"></span></h2>
-          <button type="button" class="expand-trades" aria-expanded="false">전체보기 ›</button>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr><th>판 시각 (한국)</th><th>코인</th><th class="num">수량</th><th class="num">평균 매수가</th>
-                    <th class="num">판 가격</th><th class="num">실현 손익</th><th class="num">수익률</th></tr>
-              </thead>
-              <tbody id="trades-body"></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+    <!-- 첫 화면 2줄: 종목별 손익 표 | 월별 손익 | 최근 매도 -->
+    <div class="mid-grid">
+      <section class="card table-card" aria-labelledby="market-title">
+        <h2 id="market-title" class="section-title">종목별 실현 손익 <span class="info" tabindex="0" title="기간 안 매도의 손익을 코인별로 더했어요 (판 금액이 큰 순서). 매도 3회 미만은 '표본 적음'">i</span></h2>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>종목</th><th class="num">실현 손익</th><th class="num">수익률</th></tr></thead>
+            <tbody id="market-body"></tbody>
+          </table>
+        </div>
+      </section>
+      <figure class="card month-card">
+        <figcaption class="section-title card-head">
+          <span>월별 실현 손익 <span class="info" tabindex="0" title="한국 시간 기준, 기간 안 첫 매도 달부터. 빈 칸은 매도 없음 (0이 아니에요)">i</span></span>
+          <span id="month-total" class="total-chip"></span>
+        </figcaption>
+        <div class="chart-box"><canvas id="chart-month" role="img" aria-label="월별 실현 손익 막대 차트"></canvas></div>
+      </figure>
+      <section id="trades" aria-labelledby="trades-title" class="card table-card trades-card">
+        <div class="card-head">
+          <h2 id="trades-title" class="section-title">최근 매도 내역 <span id="trades-count" class="hint"></span></h2>
+          <button type="button" class="expand-trades" aria-expanded="false">전체 거래 내역 보기 ›</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>일시</th><th>종목</th><th class="num">매도 수량</th><th class="num">평균 매수가</th><th class="num">판 가격</th>
+                  <th class="num">매도 금액</th><th class="num">실현 손익</th><th class="num">수익률</th></tr>
+            </thead>
+            <tbody id="trades-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
 
-      <!-- 첫 화면 아래: 보유 기간 · 요일 · 시간대 -->
+    <!-- 수익 분석: 보유 기간 · 요일 · 시간대 -->
+    <section id="analysis" class="analysis" aria-labelledby="analysis-title">
+      <div class="analysis-head">
+        <h2 id="analysis-title" class="section-title">수익 분석</h2>
+        <p class="legend">
+          <span class="legend-item"><i class="swatch swatch-profit"></i>이익 (+)</span>
+          <span class="legend-item"><i class="swatch swatch-loss"></i>손실 (−)</span>
+          <span class="legend-item"><i class="swatch swatch-small"></i>표본 적음 (3회 미만, 흐리게 · 참고만)</span>
+        </p>
+      </div>
       <div class="additional-grid">
         <figure class="card">
           <figcaption class="section-title">보유 기간별 실현 손익 <span class="hint">(기간 안에 판 매도를 투자의 보유 기간별로 묶음)</span></figcaption>
@@ -191,7 +210,7 @@
       </div>
     </section>
 
-    <section id="positions" aria-labelledby="positions-title" class="card holdings">
+    <section id="positions" aria-labelledby="positions-title" class="card table-card holdings">
       <h2 id="positions-title" class="section-title">보유 중인 코인 <span class="hint">(지금 가격·평가 손익은 데이터에 없어서 보여 주지 않아요)</span></h2>
       <div class="table-wrap">
         <table class="data-table">
@@ -246,9 +265,8 @@
 
   <script src="js/config.js?v=7a996789c5"></script>
   <script src="js/format.js?v=9568b2f87e"></script>
-  <script src="js/dashboard.js?v=07248a0479"></script>
-  <script src="js/navigation.js?v=a11f09392f"></script>
-  <script src="js/node-background.js?v=4c142131d8"></script>
+  <script src="js/dashboard.js?v=99fc0bfbaf"></script>
+  <script src="js/navigation.js?v=02f3845539"></script>
   <script src="js/chat.js?v=50f6db92bb"></script>
 </body>
 </html>

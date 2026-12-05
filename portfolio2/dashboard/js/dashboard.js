@@ -51,6 +51,10 @@
   const SHARE_OTHERS_COLOR = token("text-secondary");
   // Chart.js가 고리 두께의 절반까지만 둥글게 해서, 큰 값을 주면 끝이 반원이 돼요
   const ROUND_END = 999;
+  // 총 실현 손익 카드의 작은 선 그림 크기 (SVG viewBox 0 0 200 60)
+  const SPARK_W = 200;
+  const SPARK_H = 60;
+  const SPARK_PAD = 4;
 
   const $ = (id) => document.getElementById(id);
   let data = null;
@@ -104,32 +108,62 @@
     }
     $("period-range").textContent = `${period.from} ~ ${period.to} (한국 시간)`;
     const stats = period.stats;
-    renderSummary(stats.summary);
+    renderSummary(stats.summary, period, stats);
     renderReview(period.review, period);
     renderCharts(stats, period);
+    renderMarketTable(stats.byMarket);
     renderTrades(stats.recentTrades || []);
   }
 
   // ---------- 요약 카드 ----------
 
-  function renderSummary(s) {
-    setValue("stat-pnl", F.signedWon(s.realizedPnl), F.tone(s.realizedPnl));
-    const rate = make("span", "kpi-pill", "수익률 ");
-    rate.append(make("strong", F.tone(s.returnRatePct), F.signedPct(s.returnRatePct)));
-    const fee = make("span", "kpi-pill", "수수료 ");
-    fee.append(make("strong", "fee", F.won(s.feeKrw)));
-    $("stat-pnl-sub").replaceChildren(rate, fee);
+  function renderSummary(s, period, stats) {
+    // 총 실현 손익 카드: 손실이면 연분홍, 이익이면 연두 (0원이면 기본 흰 카드)
+    const pnlTone = F.tone(s.realizedPnl);
+    $("pnl-card").classList.toggle("loss-card", pnlTone === "loss");
+    $("pnl-card").classList.toggle("profit-card", pnlTone === "profit");
+    setValue("stat-pnl", F.signedWon(s.realizedPnl), pnlTone);
+    $("stat-pnl-sub").replaceChildren(make("span", `rate-pill ${F.tone(s.returnRatePct)}`, `수익률 ${F.signedPct(s.returnRatePct)}`));
+    pnlSparkline(stats);
 
     setValue("stat-win", s.sellCount ? F.pct(s.winRatePct) : "없음");
-    $("stat-win-sub").textContent = `${s.sellCount}번 중 ${s.winCount}번 이익` +
+    $("stat-win-sub").textContent = `(이익 ${s.winCount}회 / 전체 ${s.sellCount}회)` +
       (F.isSmallSample(s.sellCount) ? ` · ${SMALL_LABEL}` : "");
     winLossDonut(s);
 
+    // 한 달 평균 = 매도 횟수 ÷ 기간의 달 수 (기간 첫 달 ~ 끝 달)
+    const months = F.monthSlots(period.from, period.to).length;
     setValue("stat-sells", `${s.sellCount.toLocaleString("ko-KR")}회`);
-    $("stat-sells-sub").textContent = `끝난 투자 ${s.closedCycleCount}회`;
+    $("stat-sells-sub").textContent = `(평균 ${(s.sellCount / months).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}회 / 월)`;
 
     setValue("stat-hold", F.holdText(s.avgHoldHours));
-    $("stat-hold-sub").textContent = "끝난 투자 기준";
+    $("stat-hold-sub").textContent = `(끝난 투자 ${s.closedCycleCount}회 기준)`;
+
+    // 거래 비중 카드 아래: 총 거래금액(판 금액 합) · 수수료
+    const totalSold = stats.byMarket.reduce((sum, r) => sum + Number(r.sellAmount), 0);
+    $("share-total").textContent = `총 거래금액 ${F.won(totalSold)} · 수수료 ${F.won(s.feeKrw)}`;
+  }
+
+  /** 총 실현 손익 카드 오른쪽 아래 작은 선: 매도마다 손익을 더해 간 값.
+   *  기간의 매도가 data.json에 모두 들어 있을 때만 그려요 (최근 20건만 있으면 끝 값이 총손익과 달라져서) */
+  function pnlSparkline(stats) {
+    const svg = $("pnl-spark");
+    svg.replaceChildren();
+    const trades = [...(stats.recentTrades || [])].reverse();   // 오래된 것부터
+    if (trades.length < 2 || trades.length !== stats.summary.sellCount) return;
+    let sum = 0;
+    const values = trades.map((t) => (sum += Number(t.realizedPnl)));
+    const lo = Math.min(0, ...values);
+    const hi = Math.max(0, ...values);
+    const points = values.map((v, i) => `${(i * SPARK_W) / (values.length - 1)},${SPARK_PAD + ((hi - v) * (SPARK_H - SPARK_PAD * 2)) / (hi - lo || 1)}`);
+    svg.append(svgNode("polygon", { class: "spark-fill", points: `0,${SPARK_H} ${points.join(" ")} ${SPARK_W},${SPARK_H}` }),
+               svgNode("polyline", { class: "spark-line", points: points.join(" ") }));
+  }
+
+  function svgNode(tag, attrs) {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
   }
 
   function setValue(id, text, tone) {
@@ -142,10 +176,13 @@
 
   function renderReview(review, period) {
     const body = $("review-body");
+    const headline = $("review-headline");
     body.replaceChildren();
+    headline.hidden = true;
     const stale = Boolean(review && review.stale);
     $("review-stale").hidden = !stale;
     body.classList.toggle("review-stale-body", stale);
+    $("review-desc").textContent = `${period.label} 거래를 분석한 AI 종합 리뷰예요.`;
 
     if (!review || review.status !== "OK" || !review.review) {
       // 정적 화면이라 "잠시 후 다시 시도"는 맞지 않아요. 서버가 준 실시간 안내 문구(message)는 쓰지 않아요
@@ -156,7 +193,8 @@
     }
 
     const r = review.review;
-    body.appendChild(make("p", "review-headline", r.headline));
+    headline.textContent = r.headline;
+    headline.hidden = false;
     const cols = make("div", "review-cols");
     cols.appendChild(reviewColumn("잘한 점", r.strengths));
     cols.appendChild(reviewColumn("아쉬운 점", r.weaknesses));
@@ -193,8 +231,8 @@
     // 기간 안 첫 매도가 있던 달 ~ 기간 마지막 달 ("전체"는 2017년부터라 모든 달이면 110칸이 넘어서요)
     const firstMonth = stats.byMonth.map((r) => r.key).sort()[0];
     barChart("chart-month", firstMonth ? slots(F.monthSlots(`${firstMonth}-01`, period.to), stats.byMonth) : []);
-    barChart("chart-market", stats.byMarket.map((r) => ({ label: r.label, row: group(r) }))
-      .sort((a, b) => b.row.pnl - a.row.pnl), { horizontal: true });
+    const total = $("month-total");
+    total.replaceChildren("기간 합계", make("strong", F.tone(stats.summary.realizedPnl), F.signedWon(stats.summary.realizedPnl)));
     barChart("chart-weekday", slots(F.weekdaySlots(), stats.byWeekday), { horizontal: true });
     // 시간대: PC는 세로 막대 24칸, 휴대폰은 가로 막대 24줄 (카드 높이를 차트에 맞춰서 24시간이 모두 보여요)
     barChart("chart-hour", slots(F.hourSlots(), stats.byHour), { horizontal: MOBILE_QUERY.matches });
@@ -226,9 +264,6 @@
       return;
     }
     const colors = F.coinColors(slices.map((s) => s.label), COIN_COLORS, EXTRA_COIN_COLORS, SHARE_OTHERS_COLOR);
-    const total = slices.reduce((sum, s) => sum + s.value, 0);
-    const center = box.querySelector(".share-center");
-    center.replaceChildren(make("span", null, "총 거래금액"), make("strong", null, F.won(total)));
 
     charts["chart-share"] = new Chart(canvas, {
       type: "doughnut",
@@ -279,12 +314,13 @@
     return `${pct.toFixed(1)}%`;
   }
 
-  /** 승률 카드 안 작은 도넛: 이긴 매도(청록) / 나머지(연회색 바탕 고리) — 사용자 시안 색 */
+  /** 승률 카드 안 고리: 이긴 매도(연두, 끝이 둥글게) / 나머지(연회색 바탕 고리) + 가운데 % */
   function winLossDonut(s) {
     const canvas = $("chart-winloss");
     if (charts["chart-winloss"]) charts["chart-winloss"].destroy();
     const losses = s.sellCount - s.winCount;
     canvas.hidden = s.sellCount === 0 || typeof Chart === "undefined";
+    $("winloss-center").textContent = canvas.hidden ? "" : F.pct(s.winRatePct);
     if (canvas.hidden) return;
     canvas.setAttribute("aria-label", `매도 ${s.sellCount}번 중 이익 ${s.winCount}번, 손실 ${losses}번`);
     charts["chart-winloss"] = new Chart(canvas, {
@@ -299,7 +335,7 @@
       options: {
         maintainAspectRatio: false,
         animation: false,
-        cutout: "66%",
+        cutout: "78%",
         plugins: {
           legend: { display: false },
           tooltip: { callbacks: { label: (item) => `${item.label} ${item.raw}번` } },
@@ -595,22 +631,51 @@
 
   // ---------- 표 ----------
 
+  /** 최근 매도: 접혀 있을 때는 날짜만, "전체 거래 내역 보기"를 누르면 시각·평균 매수가·판 가격도 (CSS) */
   function renderTrades(trades) {
     $("trades-count").textContent = `(기간 안 최근 ${trades.length}건)`;
-    const rows = trades.map((t) => [
-      F.kstDateTime(t.soldAt), F.coin(t.market), num(F.quantity(t.quantity)), num(F.won(t.avgBuyPrice)),
-      num(F.won(t.sellPrice)), num(F.signedWon(t.realizedPnl), F.tone(t.realizedPnl)),
-      num(F.signedPct(t.returnRatePct), t.returnRatePct === null ? null : F.tone(t.returnRatePct)),
-    ]);
-    fillTable("trades-body", rows, 7, "이 기간에는 매도 기록이 없어요");
+    const rows = trades.map((t) => {
+      const [date, time] = F.kstDateTime(t.soldAt).split(" ");
+      const when = make("td", null, date.replaceAll("-", "."));
+      when.appendChild(make("span", "trade-time", time));
+      return [
+        when, coinCell(F.coin(t.market)), num(F.quantity(t.quantity)), num(F.won(t.avgBuyPrice)), num(F.won(t.sellPrice)),
+        num(F.won(Number(t.quantity) * Number(t.sellPrice))), num(F.signedWon(t.realizedPnl), F.tone(t.realizedPnl)),
+        num(F.signedPct(t.returnRatePct), t.returnRatePct === null ? null : F.tone(t.returnRatePct)),
+      ];
+    });
+    fillTable("trades-body", rows, 8, "이 기간에는 매도 기록이 없어요");
+  }
+
+  /** 종목별 실현 손익 표 (판 금액이 큰 순서). 행 손익을 다 더하면 총 실현 손익과 같아요 */
+  function renderMarketTable(byMarket) {
+    const rows = [...byMarket].sort((a, b) => b.sellAmount - a.sellAmount).map((r) => {
+      const name = coinCell(r.label);
+      if (F.isSmallSample(r.sellCount)) name.appendChild(make("span", "small-tag", `매도 ${r.sellCount}회 · ${SMALL_LABEL}`));
+      return [name, num(F.signedWon(r.realizedPnl), F.tone(r.realizedPnl)),
+              num(F.signedPct(r.returnRatePct), r.returnRatePct === null ? null : F.tone(r.returnRatePct))];
+    });
+    fillTable("market-body", rows, 3, "이 기간에는 매도 기록이 없어요");
   }
 
   function renderPositions(positions) {
     const rows = positions.map((p) => [
-      F.coin(p.market), num(F.quantity(p.quantity)), num(F.won(p.avgBuyPrice)),
+      coinCell(F.coin(p.market)), num(F.quantity(p.quantity)), num(F.won(p.avgBuyPrice)),
       F.kstDateTime(p.startedAt), num(`${p.buyCount}회`),
     ]);
     fillTable("positions-body", rows, 5, "지금 보유 중인 코인이 없어요");
+  }
+
+  /** 코인 칸: 첫 글자 동그라미(코인마다 색, CSS data-coin) + 이름 */
+  function coinCell(name) {
+    const td = make("td");
+    const label = make("span", "coin");
+    const icon = make("span", "coin-icon", name.charAt(0));
+    icon.dataset.coin = name;
+    icon.setAttribute("aria-hidden", "true");
+    label.append(icon, name);
+    td.appendChild(label);
+    return td;
   }
 
   /** 오른쪽 정렬 숫자 칸 (색 이름은 선택) */
@@ -632,7 +697,8 @@
     for (const cells of rows) {
       const tr = make("tr");
       for (const cell of cells) {
-        tr.appendChild(typeof cell === "string" ? make("td", null, cell) : make("td", cell.cls, cell.text));
+        if (cell instanceof Node) tr.appendChild(cell);   // 아이콘처럼 안에 요소가 있는 칸
+        else tr.appendChild(typeof cell === "string" ? make("td", null, cell) : make("td", cell.cls, cell.text));
       }
       body.appendChild(tr);
     }
