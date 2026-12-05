@@ -127,17 +127,17 @@
     pnlSparkline(stats);
 
     setValue("stat-win", s.sellCount ? F.pct(s.winRatePct) : "없음");
-    $("stat-win-sub").textContent = `(이익 ${s.winCount}회 / 전체 ${s.sellCount}회)` +
+    $("stat-win-sub").textContent = `이익 ${s.winCount}회 / 전체 ${s.sellCount}회` +
       (F.isSmallSample(s.sellCount) ? ` · ${SMALL_LABEL}` : "");
     winLossDonut(s);
 
     // 한 달 평균 = 매도 횟수 ÷ 기간의 달 수 (기간 첫 달 ~ 끝 달)
     const months = F.monthSlots(period.from, period.to).length;
     setValue("stat-sells", `${s.sellCount.toLocaleString("ko-KR")}회`);
-    $("stat-sells-sub").textContent = `(평균 ${(s.sellCount / months).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}회 / 월)`;
+    $("stat-sells-sub").textContent = `평균 ${(s.sellCount / months).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}회 / 월`;
 
     setValue("stat-hold", F.holdText(s.avgHoldHours));
-    $("stat-hold-sub").textContent = `(끝난 투자 ${s.closedCycleCount}회 기준)`;
+    $("stat-hold-sub").textContent = `끝난 투자 ${s.closedCycleCount}회 기준`;
 
     // 거래 비중 카드 아래: 총 거래금액(판 금액 합) · 수수료
     const totalSold = stats.byMarket.reduce((sum, r) => sum + Number(r.sellAmount), 0);
