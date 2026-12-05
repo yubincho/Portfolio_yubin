@@ -9,7 +9,7 @@
 |---|---|
 | <img src="docs/dashboard.png" alt="통계 화면(최근 1년): 요약 카드와 승률 도넛, AI 리뷰, 월별·종목별 손익, 종목별 거래 비중 도넛, 보유 기간별·요일별·시간대별 손익 차트, 최근 매도와 보유 코인 표" width="420"> | <img src="docs/chat.png" alt="AI 채팅: 최근 1년 코인별 손익 질문과 숫자 검증을 통과한 답" width="420"> |
 
-"전체" 탭 캡처: [`docs/dashboard-all.png`](docs/dashboard-all.png) (이 캡처를 만들 때 Gemini가 503/504/429로 실패해서 "전체" AI 리뷰는 비어 있어요)
+"전체" 탭 캡처: [`docs/dashboard-all.png`](docs/dashboard-all.png)
 
 - 손익은 이익 초록·손실 빨강에 **+/− 부호도 같이** 써요 (색만으로 구분하지 않게). 3회 미만인 칸은 흐리게 하고 "표본 적음"을 붙여요 (리뷰 프롬프트와 같은 기준).
 - data.json에 없는 값은 만들지 않아요: 보유 코인의 지금 가격·평가 손익은 없어서 보여 주지 않아요. 월(기간 안 첫 매도 달부터)·요일(7칸)·시간(24칸)은 매도가 없던 칸도 축에 두되 0으로 채우지 않고 비워 둬요 (마우스를 올리면 "매도 없음"). 값 있는 칸이 모두 표본 적음이면 칸마다 쓰지 않고 제목 옆에 한 번만 써요.
@@ -305,6 +305,7 @@ cd analysis-service; uv run uvicorn app.main:app --reload --port 8000
 
 # 3) 대시보드 데이터 내보내기 (1, 2가 켜진 상태)
 cd analysis-service; uv run python -m scripts.export_dashboard
+cd analysis-service; uv run python -m scripts.export_dashboard --only-review all   # 통계는 그대로, '전체' 리뷰만 다시 (실패하면 파일 그대로)
 cd analysis-service; uv run python -m scripts.export_agent_examples
 
 # 4) 대시보드 보기 → http://localhost:5500

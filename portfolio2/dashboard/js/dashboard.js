@@ -14,6 +14,9 @@
   const CONFIG = window.BITANALYZER_CONFIG;
   const SMALL_LABEL = "표본 적음";
   const ALL_SMALL_LABEL = "모두 표본 적음 (3회 미만)";
+  const NO_REVIEW_TEXT = "이 기간의 AI 리뷰를 아직 만들지 못했어요.";
+  const NO_TRADES_REVIEW_TEXT = "이 기간에는 매도가 없어서 리뷰가 없어요.";
+  const STALE_KEPT_AFTER_FAILURE = "KEPT_AFTER_FAILURE";   // export가 새 리뷰를 못 만들어 예전 리뷰를 남긴 경우
   const COLORS = {
     profit: "#3ecf8e",
     loss: "#ff6b6b",
@@ -125,9 +128,8 @@
     body.classList.toggle("review-stale-body", stale);
 
     if (!review || review.status !== "OK" || !review.review) {
-      const reason = review && review.message ? review.message
-        : review && review.status === "NO_TRADES" ? "이 기간에는 매도가 없어서 리뷰가 없어요."
-        : "이 기간의 AI 리뷰가 아직 없어요.";
+      // 정적 화면이라 "잠시 후 다시 시도"는 맞지 않아요. 서버가 준 실시간 안내 문구(message)는 쓰지 않아요
+      const reason = review && review.status === "NO_TRADES" ? NO_TRADES_REVIEW_TEXT : NO_REVIEW_TEXT;
       body.appendChild(make("p", "text-sm text-[#9aa3b2]", reason));
       $("review-meta").textContent = "";
       return;
@@ -144,7 +146,9 @@
     const parts = [`리뷰 기간 ${review.from} ~ ${review.to}`, `매도 ${review.sellCount}회`,
                    `만든 시각 ${F.kstDateTime(review.generatedAt)}`, `모델 ${review.model}`,
                    `프롬프트 ${review.promptVersion}`];
-    if (stale) parts.unshift(`지금 기간(${period.from} ~ ${period.to})보다 예전 기간으로 만든 리뷰예요`);
+    if (stale) parts.unshift(review.staleReason === STALE_KEPT_AFTER_FAILURE
+      ? "새 리뷰를 만들지 못해서 예전에 만든 리뷰를 보여 줘요 (지금 숫자와 다를 수 있어요)"
+      : `지금 기간(${period.from} ~ ${period.to})보다 예전 기간으로 만든 리뷰예요`);
     $("review-meta").textContent = parts.join(" · ") + " · AI가 쓴 글이라 틀릴 수 있어요. 투자 권유가 아니에요.";
   }
 

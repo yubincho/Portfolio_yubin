@@ -37,7 +37,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - Spring: IntelliJ에서 `BitanalyzerApplication` 실행. 켜질 때 주문·출금 동기화 → 손익 재계산이 자동으로 돌아요.
 - FastAPI: `analysis-service` 폴더에서 `uv run uvicorn app.main:app --reload --port 8000`
 - Python 스크립트: `uv run python -m scripts.<파일이름>` (`-m`으로 실행해야 `app` 패키지를 찾아요)
-- 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`)
+- 대시보드 데이터 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_dashboard` (통계만: `--skip-review`, 리뷰만 다시: `--only-review all` — 통계는 그대로, 1번만 시도, 실패하면 파일 안 바꾸고 멈춤, 서킷 OPEN이면 안 부름)
   → `portfolio2/dashboard/data/dashboard.json`
 - 에이전트 평가 (Spring 켠 상태, FastAPI 불필요, 15~20분): `uv run python -m scripts.evaluate_agent` (`--only verify-on`, `--limit 3`, `--plan-version agent_plan_v1`)
   - 경계 질문 반복 측정 (4개×5번, 약 5분): `uv run python -m scripts.boundary_check --plan-version agent_plan_v2`, 비교표: `--compare <전.json> <후.json>`
@@ -55,7 +55,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (6개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로, 보유 기간별 칸 이름·매도 기준 승률·합 = 요약 손익)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 211개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 221개)
 - 대시보드 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js tests/totals.test.js` (숫자 표시·도넛 조각 15개 + data.json 두 기간의 "모든 차트 손익 합 = 총손익"·판 금액 4개. data.json을 다시 만든 뒤에 돌려요)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
@@ -144,7 +144,10 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - 남은 한계: 잘한 점에 표본 1회 항목이 들어가기도 함 → v3 후보 규칙(표본 충분한 항목 우선)
 - 대시보드 데이터 내보내기: Spring `GET /api/dashboard?from=&to=` (통계 묶음 + 기간 안 최근 매도 20건, 리뷰 제외)
   + `scripts/export_dashboard.py` (urllib, 기간: 최근 1년·전체 — 스크립트 맨 위 `PERIODS`에서 추가, 리뷰 사이 5초 쉼, UNAVAILABLE이면 20초 뒤 1회 재시도, 저장 전 민감 정보 검사)
-  - `--skip-review`는 기존 리뷰를 유지하고, 리뷰 기간이 지금 기간과 다르면 `"stale": true` (화면에서 "이전 기간 기준 리뷰" 안내용)
+  - `--skip-review`는 기존 리뷰를 유지하고, 리뷰 기간이 지금 기간과 다르면 `"stale": true` + `"staleReason": "PERIOD"` (화면에서 "이전 기간 기준 리뷰" 안내용)
+  - 리뷰를 새로 못 만들면(UNAVAILABLE) 기존 OK 리뷰를 남기고 `"stale": true` + `"staleReason": "KEPT_AFTER_FAILURE"` (12-05 수정: 전에는 기존 리뷰를 `--skip-review` 때만 읽어서, 실패하면 리뷰가 비었음)
+  - 대시보드는 정적 화면이라 리뷰가 없으면 서버 문구(`message`) 대신 "이 기간의 AI 리뷰를 아직 만들지 못했어요" (채팅창 라이브 문구는 그대로)
+  - 리뷰 연속 실패는 서킷도 열어요: 최근 10번 중 최소 5번, 50% 이상 실패면 OPEN 30초 → 그동안 리뷰는 "분석 서버가 잠시 쉬는 중이에요"(FastAPI 안 부름)
   - `dashboard/data/dashboard.json`은 루트 `.gitignore`의 `data/` 규칙에서 예외(`!portfolio2/dashboard/data/`)로 올려요
 
 진행 중 / 다음 할 일 (순서대로):

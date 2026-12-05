@@ -9,6 +9,11 @@ portfolio2/dashboard/data/dashboard.json 한 파일로 저장해요.
   uv run python -m scripts.export_dashboard                 ← 통계 + 리뷰 (기간마다 리뷰 1개, 실패하면 1번 재시도)
   uv run python -m scripts.export_dashboard --skip-review   ← 통계만 빨리. 리뷰는 기존 파일의 것을 그대로 둬요
                                                               (리뷰 기간이 지금 기간과 다르면 "stale": true)
+  uv run python -m scripts.export_dashboard --only-review all   ← 통계는 그대로 두고 그 기간 리뷰만 다시 (1번만 시도)
+                                                              Gemini가 한가할 때 실패한 리뷰만 다시 만들 때 써요
+
+리뷰를 새로 못 만들면(UNAVAILABLE) 기존 파일의 OK 리뷰를 지우지 않고 남겨요. 대신 "stale": true와
+"staleReason": "KEPT_AFTER_FAILURE"를 붙여서 화면에 "예전 분석이에요"로 보여요.
 
 새 라이브러리 없이 파이썬 기본 기능(urllib)만 써요.
 """
@@ -119,19 +124,97 @@ def mark_stale(review: dict, period_from: str, period_to: str) -> dict:
     화면에서 "이전 기간 기준 리뷰"라고 안내할 때 써요.
     기간 정보가 없는 리뷰(SKIPPED, 연결 실패)는 비교할 수 없어서 false로 둬요."""
     review = dict(review)
+    if review.get("staleReason") == STALE_KEPT:
+        return review   # 실패해서 남긴 리뷰는 기간이 같아도 계속 stale
     if "from" in review and "to" in review:
         review["stale"] = (review["from"], review["to"]) != (period_from, period_to)
     else:
         review["stale"] = False
+    if review["stale"]:
+        review["staleReason"] = STALE_PERIOD
+    else:
+        review.pop("staleReason", None)
     return review
 
 
-def load_previous_reviews() -> dict:
-    """--skip-review일 때 기존 파일의 리뷰를 그대로 쓰기 위해 읽어요"""
+def prompt_versions(periods: list[dict]) -> list[str]:
+    return sorted({p["review"]["promptVersion"] for p in periods
+                   if p["review"] and p["review"].get("promptVersion")})
+
+
+def circuit_state(base_url: str) -> str:
+    """Spring 서킷 브레이커 상태 (CLOSED / OPEN / HALF_OPEN). 못 읽으면 "알 수 없음" """
+    try:
+        data = get_json(base_url, "/actuator/circuitbreakers", {}, STATS_TIMEOUT_SECONDS)
+        return data["circuitBreakers"]["analysisService"]["state"]
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError):
+        return "알 수 없음"
+
+
+def only_review(base_url: str, keys: list[str]) -> None:
+    """통계는 기존 파일 그대로 두고, 고른 기간의 리뷰만 한 번씩 다시 만들어요. 실패하면 그 자리에서 멈춰요"""
+    data = load_previous_data()
+    if not data:
+        sys.exit(f"{OUT_FILE}이 없어요. 먼저 전체 내보내기를 한 번 해 주세요.")
+    by_key = {p["key"]: p for p in data["periods"]}
+    unknown = [k for k in keys if k not in by_key]
+    if unknown:
+        sys.exit(f"없는 기간이에요: {', '.join(unknown)} (가능: {', '.join(by_key)})")
+
+    state = circuit_state(base_url)
+    print(f"서킷 브레이커 상태: {state}")
+    if state == "OPEN":
+        sys.exit("서킷이 OPEN이라 FastAPI를 부르지 않아요. 30초쯤 뒤에 다시 실행해 주세요. 파일은 그대로예요.")
+
+    for i, key in enumerate(keys):
+        period = by_key[key]
+        if i > 0:
+            time.sleep(REVIEW_PAUSE_SECONDS)
+        print(f"{period['label']} 리뷰 다시 만드는 중… ({period['from']} ~ {period['to']})")
+        params = {"from": date.fromisoformat(period["from"]), "to": date.fromisoformat(period["to"])}
+        new = fetch_review(base_url, params)   # 다시 시도하지 않아요 (Gemini가 바쁠 때 더 부르지 않게)
+        if new.get("status") not in NEW_REVIEW_USABLE:
+            sys.exit(f"    → {new.get('status')} ({new.get('message')}). 여기서 멈춰요. 파일은 그대로예요.")
+        period["review"] = mark_stale(new, period["from"], period["to"])
+        print(f"    → {new.get('status')}")
+
+    data["meta"]["promptVersions"] = prompt_versions(data["periods"])
+    save(data)   # 통계·generatedAt은 그대로 (통계를 다시 받지 않았으니까)
+    print(f"\n저장 완료: {OUT_FILE}")
+
+
+# stale 이유: 화면 안내 문구를 고를 때 써요
+STALE_PERIOD = "PERIOD"                    # 리뷰 기간이 지금 통계 기간과 달라요 (--skip-review 뒤 기간이 바뀜)
+STALE_KEPT = "KEPT_AFTER_FAILURE"         # 새 리뷰를 못 만들어서 예전 리뷰를 남겼어요
+NEW_REVIEW_USABLE = {"OK", "NO_TRADES"}   # 이 상태면 새 결과를 그대로 써요
+
+
+def load_previous_data() -> dict | None:
     if not OUT_FILE.exists():
+        return None
+    return json.loads(OUT_FILE.read_text(encoding="utf-8"))
+
+
+def load_previous_reviews() -> dict:
+    """기존 파일의 기간별 리뷰 (--skip-review, 새 리뷰 실패 때 남길 리뷰)"""
+    previous = load_previous_data()
+    if not previous:
         return {}
-    previous = json.loads(OUT_FILE.read_text(encoding="utf-8"))
     return {p["key"]: p.get("review") for p in previous.get("periods", [])}
+
+
+def choose_review(new: dict, previous: dict | None) -> dict:
+    """새 리뷰를 쓸지, 예전 리뷰를 남길지.
+    새 리뷰가 OK/NO_TRADES면 새 것. 못 만들었으면(UNAVAILABLE 등) 예전 OK 리뷰를 남기고 stale로 표시해요.
+    (data.json은 정적 파일이라, 한 번 실패했다고 잘 만들어 둔 리뷰를 지우면 화면이 비어요)"""
+    if new.get("status") in NEW_REVIEW_USABLE:
+        return new
+    if previous and previous.get("status") == "OK" and previous.get("review"):
+        kept = dict(previous)
+        kept["stale"] = True
+        kept["staleReason"] = STALE_KEPT
+        return kept
+    return new
 
 
 def save(data: dict) -> None:
@@ -151,12 +234,19 @@ def save(data: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="대시보드 data.json 내보내기")
     parser.add_argument("--skip-review", action="store_true", help="리뷰를 새로 만들지 않고 기존 파일의 리뷰를 유지")
+    parser.add_argument("--only-review", nargs="+", metavar="KEY",
+                        help=f"통계는 그대로 두고 이 기간의 리뷰만 다시 만들기 (가능: {', '.join(k for k, _, _ in PERIODS)})")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help=f"Spring 주소 (기본 {DEFAULT_BASE_URL})")
     args = parser.parse_args()
+    if args.only_review:
+        if args.skip_review:
+            sys.exit("--only-review와 --skip-review는 같이 쓸 수 없어요.")
+        only_review(args.base_url, args.only_review)
+        return
 
     today = datetime.now(KST).date()
     total = len(PERIODS)
-    previous_reviews = load_previous_reviews() if args.skip_review else {}
+    previous_reviews = load_previous_reviews()
 
     try:
         positions = get_json(args.base_url, "/api/positions", {}, STATS_TIMEOUT_SECONDS)
@@ -181,24 +271,25 @@ def main() -> None:
             # "전체"는 from을 비워서 보내므로, Spring이 정한 실제 기간(첫 거래일~)을 리뷰에도 그대로 써요.
             # 그래야 통계와 리뷰의 기간이 같아져서 stale로 잘못 표시되지 않아요.
             review_params = {"from": date.fromisoformat(stats["from"]), "to": date.fromisoformat(stats["to"])}
-            review = review_with_retry(args.base_url, review_params)
-            print(f"    → {review.get('status')}" + (f" ({review.get('message')})" if review.get("message") else ""))
+            new_review = review_with_retry(args.base_url, review_params)
+            print(f"    → {new_review.get('status')}" + (f" ({new_review.get('message')})" if new_review.get("message") else ""))
+            review = choose_review(new_review, previous_reviews.get(key))
+            if review is not new_review:
+                print(f"    → 새 리뷰를 못 만들어서 예전 리뷰({review.get('generatedAt')})를 남기고 stale로 표시해요")
 
         review = mark_stale(review, stats["from"], stats["to"])
-        if review["stale"]:
+        if review.get("staleReason") == STALE_PERIOD:
             print(f"    → 기존 리뷰는 {review['from']} ~ {review['to']} 기준이에요 (stale)")
 
         periods.append({"key": key, "label": label, "from": stats["from"], "to": stats["to"],
                         "stats": stats, "review": review})
 
-    prompt_versions = sorted({p["review"]["promptVersion"] for p in periods
-                              if p["review"] and p["review"].get("promptVersion")})
     data = {
         "meta": {
             "generatedAt": datetime.now(KST).isoformat(timespec="seconds"),
             "timezone": "Asia/Seoul",
             "pnlMethod": "평균 단가(이동평균법)",
-            "promptVersions": prompt_versions,
+            "promptVersions": prompt_versions(periods),
             "notices": NOTICES,
         },
         "positions": positions,
