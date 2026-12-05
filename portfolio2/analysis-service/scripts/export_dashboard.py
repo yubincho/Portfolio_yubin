@@ -12,6 +12,8 @@ portfolio2/dashboard/data/dashboard.json 한 파일로 저장해요.
   uv run python -m scripts.export_dashboard --only-review all   ← 통계는 그대로 두고 그 기간 리뷰만 다시 (1번만 시도)
                                                               Gemini가 한가할 때 실패한 리뷰만 다시 만들 때 써요
 
+저장이 끝나면 index.html의 CSS·JS 주소 ?v= 버전도 갱신해요 (scripts/stamp_assets.py, 파일 내용 지문).
+
 리뷰를 새로 못 만들면(UNAVAILABLE) 기존 파일의 OK 리뷰를 지우지 않고 남겨요. 대신 "stale": true와
 "staleReason": "KEPT_AFTER_FAILURE"를 붙여서 화면에 "예전 분석이에요"로 보여요.
 
@@ -30,6 +32,8 @@ import urllib.request
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from scripts.stamp_assets import stamp_index
 
 # ===================== 설정: 내보낼 기간 =====================
 # (키, 화면 이름, 몇 개월 전부터). None이면 전체 기간.
@@ -227,6 +231,9 @@ def save(data: dict) -> None:
     tmp = OUT_FILE.with_suffix(".json.tmp")   # 중간에 멈춰도 기존 파일이 깨지지 않게 임시 파일에 먼저 써요
     tmp.write_text(text + "\n", encoding="utf-8")
     tmp.replace(OUT_FILE)
+    # 배포할 때마다 export를 돌리니, 여기서 같이 갱신하면 ?v=를 손으로 바꿀 일이 없어요
+    if stamp_index():
+        print("index.html의 CSS·JS ?v= 버전을 갱신했어요.")
 
 
 # ---------- 메인 ----------

@@ -66,6 +66,7 @@ def data_file(tmp_path, monkeypatch):
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(ex, "OUT_FILE", path)
     monkeypatch.setattr(ex, "circuit_state", lambda base_url: "CLOSED")
+    monkeypatch.setattr(ex, "stamp_index", lambda: False)   # 테스트가 진짜 index.html을 고치지 않게
     return path
 
 

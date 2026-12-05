@@ -39,7 +39,10 @@
   // 세워 쓴 숫자는 글자 높이가 칸 폭보다 크면 옆 칸 숫자와 겹쳐서, 칸 폭에 맞춰 줄여요
   const rotatedLabelFont = (slotWidth) =>
     labelFont(Math.max(MIN_ROTATED_LABEL_SIZE, Math.min(VALUE_LABEL_SIZE, Math.floor(slotWidth) - 1)));
-  const ROTATED_ROOM_FACTOR = 1.6;      // 세워 쓴 숫자 자리를 위해 값 축을 넓힐 때의 여유
+  const ROTATED_ROOM_FACTOR = 1.6;
+  const OUTSIDE_ROOM_FACTOR = 1.3;      // 가로 막대 바깥 숫자 자리를 위해 값 축을 넓힐 때의 여유
+  const TWO_LINE_ROW_PX = 44;           // 이름이 두 줄("월" + "표본 적음")인 가로 막대 한 줄 높이 (옆 줄과 안 붙게)
+  const AXIS_ROOM_PX = 48;              // 가로 막대 차트 아래 값 축 이름 자리      // 세워 쓴 숫자 자리를 위해 값 축을 넓힐 때의 여유
   // 거래 비중 도넛 색: 코인 이름 → 색 고정 (이익·손실 색인 초록·빨강과 헷갈리지 않는 색만)
   const COIN_COLORS = { XRP: token("chart-xrp-start"), USDT: token("chart-usdt"), BTC: token("chart-btc"),
                         DOGE: token("chart-doge"), ONDO: token("chart-ondo") };
@@ -312,6 +315,8 @@
     const filled = slots.filter((s) => s.row);
     const allSmall = F.allSmallSample(filled.map((s) => s.row.count));
     setAllSmallNote(canvas, allSmall);
+    const twoLineLabels = horizontal && !allSmall && filled.some((s) => F.isSmallSample(s.row.count));
+    fitRowsHeight(box, twoLineLabels ? slots.length : 0);
 
     canvas.hidden = filled.length === 0;
     if (!filled.length) {
@@ -379,7 +384,48 @@
       },
       plugins: [valueLabels(slots, horizontal), emptySlotTip(slots, box, horizontal)],
     });
-    if (!horizontal && !(monthly && singleYear)) makeRoomForRotatedLabels(charts[canvasId], slots);
+    if (horizontal) makeRoomForOutsideLabels(charts[canvasId], slots);
+    else if (!(monthly && singleYear)) makeRoomForRotatedLabels(charts[canvasId], slots);
+  }
+
+  /** 가로 막대에서 이름이 두 줄("월" + "표본 적음")이면 줄마다 높이를 넉넉히 줘서,
+   *  "표본 적음"이 어느 줄 것인지 헷갈리지 않게 해요. 두 줄이 없으면 CSS 높이 그대로 */
+  function fitRowsHeight(box, twoLineRows) {
+    box.style.height = "";
+    if (!twoLineRows) return;
+    const need = twoLineRows * TWO_LINE_ROW_PX + AXIS_ROOM_PX;
+    if (need > box.clientHeight) box.style.height = `${need}px`;
+  }
+
+  /** 가로 막대: 막대 바깥에 쓴 숫자(특히 짧은 음수 막대 왼쪽)가 차트 밖으로 나가 이름과 겹치면,
+   *  값 축을 그만큼 넓혀요. (긴 막대는 valueLabels가 막대 안쪽에 써요) 한 번만 다시 그려요 */
+  function makeRoomForOutsideLabels(chart, slots) {
+    const area = chart.chartArea;
+    const scale = chart.scales.x;
+    if (!area || !scale) return;
+    const unitsPerPx = (scale.max - scale.min) / (area.right - area.left);
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = VALUE_LABEL_FONT;
+    let min = scale.min;
+    let max = scale.max;
+    chart.getDatasetMeta(0).data.forEach((bar, i) => {
+      const r = slots[i].row;
+      if (!r) return;
+      const negative = r.pnl < 0;
+      const room = negative ? bar.x - area.left : area.right - bar.x;
+      const need = ctx.measureText(F.compactWon(r.pnl)).width + LABEL_GAP * 2;
+      const inside = room < need && Math.abs(bar.x - bar.base) > need;
+      if (inside || room >= need) return;
+      const extra = (need - room) * unitsPerPx * OUTSIDE_ROOM_FACTOR;
+      if (negative) min = Math.min(min, scale.min - extra);
+      else max = Math.max(max, scale.max + extra);
+    });
+    ctx.restore();
+    if (min === scale.min && max === scale.max) return;
+    chart.options.scales.x.suggestedMin = min;
+    chart.options.scales.x.suggestedMax = max;
+    chart.update();
   }
 
   /** 세워 쓴 숫자가 짧은 막대 바깥으로 나가 축 이름과 겹치면, 값 축을 그만큼 넓혀요 (한 번만 다시 그려요) */

@@ -46,6 +46,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 - 채팅 예시 답변 내보내기 (Spring·FastAPI 켠 상태): `uv run python -m scripts.export_agent_examples` → `dashboard/data/agent_examples.json`
   - 질문별로 합쳐 저장: 이번에 성공한 질문만 새 값, 실패한 질문은 기존 값 유지(파일 되돌릴 필요 없음). 예시마다 `savedAt`(받은 시각). 하나도 못 받으면 파일 안 건드림
 - 대시보드 보기: `dashboard` 폴더에서 `python -m http.server 5500` → `http://localhost:5500` (파일을 직접 열면 CORS·fetch가 막혀요)
+  - 캐시 막기: index.html의 CSS·JS 주소 뒤 `?v=`는 파일 내용 지문(sha256 앞 10글자). `export_dashboard`가 저장 뒤 자동 갱신, CSS·JS만 고쳤으면 `uv run python -m scripts.stamp_assets` (서버 필요 없음). 손으로 고치지 않기
   - 서버 주소는 `dashboard/js/config.js`의 `API_BASE` 한 곳. 서버가 꺼져 있으면 예시 모드
 - Java 테스트 (Spring 없이 실행되는 순수 단위 테스트):
   - `AverageCostCalculatorTest` (8개)
@@ -55,7 +56,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (6개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로, 보유 기간별 칸 이름·매도 기준 승률·합 = 요약 손익)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 221개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 224개)
 - 대시보드 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js tests/totals.test.js` (숫자 표시·도넛 조각·코인 색 16개 + data.json 두 기간의 "모든 차트 손익 합 = 총손익"·판 금액 4개. data.json을 다시 만든 뒤에 돌려요)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
@@ -198,7 +199,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
    - ✅ 새 디자인(12-05 사용자 커밋 8c7bbe0, 배치·메뉴·글꼴은 그대로 둠) 뒤 고친 것 (12-06): 시간대 24시간 모두 보이게(PC 세로, 휴대폰 가로+카드 높이),
      표본 적음 흐리게+이름 아래 표시 되살림, 이익 초록·손실 빨강 통일(총 손익 카드·승률 도넛·막대·범례, 진한 막대 안 숫자는 진한 글자),
      도넛 가운데 총 판 금액·코인 색 고정, 표·메뉴 끝 흐림(navigation.js), 범례를 첫 차트 위로
-     - 남은 것(안 고침): 가로 막대 차트(보유 기간·요일)의 음수 숫자가 왼쪽 이름과 겹침, 요일 차트 "표본 적음" 두 줄이 옆 줄과 붙음
+   - ✅ (12-06) 가로 막대: 숫자가 들어갈 자리가 모자라면 축 범위를 넓혀 막대 밖에 쓰고(이름과 안 겹침), 긴 막대는 막대 안에 씀.
+     "표본 적음" 두 줄이 있는 가로 차트는 줄마다 44px 이상(차트 높이를 늘림). CSS·JS `?v=` 캐시 막기(`scripts/stamp_assets.py`)
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)
@@ -221,6 +223,7 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
       - GEMINI_API_KEY, LangSmith 키, DB 접속 정보는 Render 환경 변수
    4) 대시보드
       - API_BASE를 Render의 Spring 주소로 바꾸기
+      - 배포 전에 ?v= 바꾸기: `export_dashboard`(또는 CSS·JS만 고쳤으면 `scripts.stamp_assets`)를 돌려 index.html의 버전 갱신 후 커밋
       - 열자마자 Spring `/actuator/health`로 서버 깨우기 + "서버를 깨우는 중이에요 (최대 1~2분)" 표시
       - 깨우지 못하거나 시간이 넘으면 예시 모드로
       - 서버를 계속 깨워 두는 주기적 ping은 넣지 않기 (무료 시간 아끼기)
