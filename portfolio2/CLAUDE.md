@@ -32,6 +32,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 
 ## 실행 방법
 
+- **사용자가 켜 둔 서버(Spring 8081, FastAPI 8000)가 있으면 그걸 써요. 서버를 새로 켜거나 Gradle 빌드(`bootRun`, `build`, `test` 포함)를 하기 전에 먼저 물어봐요.**
+  이유: Spring이 재시작되면 빗썸 동기화 → 손익 재계산이 돌아요. Gradle이 `build/` 폴더를 바꾸면 devtools가 켜 둔 Spring을 혼자 재시작시켜요 (2026-12-05에 실제로 있었음).
 - Spring: IntelliJ에서 `BitanalyzerApplication` 실행. 켜질 때 주문·출금 동기화 → 손익 재계산이 자동으로 돌아요.
 - FastAPI: `analysis-service` 폴더에서 `uv run uvicorn app.main:app --reload --port 8000`
 - Python 스크립트: `uv run python -m scripts.<파일이름>` (`-m`으로 실행해야 `app` 패키지를 찾아요)
