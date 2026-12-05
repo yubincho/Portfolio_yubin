@@ -226,7 +226,7 @@
     const colors = F.coinColors(slices.map((s) => s.label), COIN_COLORS, EXTRA_COIN_COLORS, SHARE_OTHERS_COLOR);
     const total = slices.reduce((sum, s) => sum + s.value, 0);
     const center = box.querySelector(".share-center");
-    center.replaceChildren(make("span", null, "총 판 금액"), make("strong", null, F.won(total)));
+    center.replaceChildren(make("span", null, "총 거래금액"), make("strong", null, F.won(total)));
 
     charts["chart-share"] = new Chart(canvas, {
       type: "doughnut",
