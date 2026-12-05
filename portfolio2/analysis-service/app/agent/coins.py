@@ -3,18 +3,18 @@
 
 코인 목록은 하드코딩하지 않아요.
   - 내가 거래한 코인: DB bithumb_order의 마켓 목록 (analyst 계정, SELECT만)
-  - 한글·영어 이름과 거래 안 한 코인: 빗썸 공개 API /v1/market/all (키 없이 부르는 공개 API, 5초 타임아웃)
+  - 한글·영어 이름과 거래 안 한 코인: 빗썸 공개 API /v1/market/all (키 없이 부르는 공개 API, 3초 타임아웃)
     DB에는 "비트코인" 같은 한글 이름이 없어서 여기서 가져와요. 실패하면 코드(BTC, KRW-BTC)로만 찾아요.
   - 한 번 받으면 1시간 동안 다시 쓰고, 실패하면 5분 뒤에 다시 시도해요.
 
 이름이 겹치는 경우: "비트코인"은 "비트코인캐시" 안에도 있어서, 긴 이름부터 찾고 찾은 자리는 지워요.
 """
 
+import http.client
 import json
 import logging
 import re
 import time
-import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -24,7 +24,8 @@ from app.agent import views
 log = logging.getLogger(__name__)
 
 MARKET_LIST_URL = "https://api.bithumb.com/v1/market/all?isDetails=false"
-MARKET_LIST_TIMEOUT_SECONDS = 5
+# 빗썸이 느려도 질문 하나가 이 이상 기다리지 않게 (연결·읽기 각각에 걸려요)
+MARKET_LIST_TIMEOUT_SECONDS = 3
 CACHE_SECONDS = 3600
 RETRY_AFTER_FAILURE_SECONDS = 300
 # 영어 코드가 너무 짧으면(1글자) 보통 단어와 헷갈려서 이름으로 찾지 않아요
@@ -94,12 +95,15 @@ def load_db_markets() -> list[str]:
 
 
 def load_market_list() -> list[dict]:
-    """빗썸 공개 마켓 목록. 실패하면 빈 목록 (코드로만 찾아요)"""
+    """빗썸 공개 마켓 목록. 실패하면 빈 목록 (DB 마켓 코드로만 찾아요)
+    실패 = 연결 실패, 3초 타임아웃, 중간에 끊김, HTTP 오류, 깨진 JSON·글자, 모양이 다른 응답"""
     try:
         with urllib.request.urlopen(MARKET_LIST_URL, timeout=MARKET_LIST_TIMEOUT_SECONDS) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        return data if isinstance(data, list) else []
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        return [m for m in data if isinstance(m, dict)] if isinstance(data, list) else []
+    # OSError: URLError·타임아웃·연결 끊김(ConnectionResetError)  ValueError: 깨진 JSON·글자
+    # HTTPException: 응답이 중간에 잘림(IncompleteRead), 서버가 아무 말 없이 끊음
+    except (OSError, ValueError, http.client.HTTPException) as e:
         log.warning("빗썸 마켓 이름 목록을 못 받았어요 (코드로만 찾아요): %s", type(e).__name__)
         return []
 
@@ -122,7 +126,11 @@ class CatalogCache:
             log.warning("DB에서 코인 목록을 못 읽었어요 (코인 이름 검사 건너뜀): %s", type(e).__name__)
             self._catalog, self._expires = CoinCatalog(), self._clock() + RETRY_AFTER_FAILURE_SECONDS
             return self._catalog
-        market_list = self._market_list()
+        try:
+            market_list = self._market_list()
+        except Exception as e:   # 이름 목록은 있으면 좋은 것이라, 무슨 일이 있어도 DB 마켓 코드로 계속해요
+            log.warning("빗썸 마켓 이름 목록 처리 실패 (코드로만 찾아요): %s", type(e).__name__)
+            market_list = []
         ttl = CACHE_SECONDS if market_list else RETRY_AFTER_FAILURE_SECONDS
         self._catalog, self._expires = build_catalog(markets, market_list), self._clock() + ttl
         return self._catalog

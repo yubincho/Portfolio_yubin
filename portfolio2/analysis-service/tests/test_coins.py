@@ -152,3 +152,87 @@ def test_코인_검사를_끄면_고치기_전처럼_동작한다():
     agent, _, tool = _agent(SUMMARY_ONLY, ["비트코인 실현 손익은 -123,456원 (손실)이에요."], coin_checks=False)
     res = agent.ask("내 비트코인 손익은?", "owner", today=TODAY)
     assert [c[0] for c in tool.calls] == ["get_summary"] and res.verified
+
+
+# ---------- 빗썸 마켓 목록이 실패하거나 느릴 때 ----------
+
+import threading  # noqa: E402
+import time as _time  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
+
+
+class _FakeBithumb(BaseHTTPRequestHandler):
+    mode = "ok"
+
+    def do_GET(self):
+        mode = type(self).mode
+        if mode == "slow":
+            _time.sleep(2)                         # 타임아웃(테스트에서는 0.3초)보다 느림
+        if mode == "drop":                          # 헤더도 없이 연결을 끊음
+            self.connection.close()
+            return
+        body = {"ok": '[{"market": "KRW-BTC", "korean_name": "비트코인"}]', "slow": "[]",
+                "broken": "[{not json", "bad_bytes": None, "wrong_shape": '{"error": "x"}',
+                "half": None}[mode]
+        raw = b"\xff\xfe\xfa" if mode == "bad_bytes" else (body or "").encode("utf-8")
+        self.send_response(500 if mode == "wrong_shape" else 200)
+        self.send_header("Content-Length", str(len(raw) + (100 if mode == "half" else 0)))   # half: 약속보다 짧게
+        self.end_headers()
+        self.wfile.write(raw if mode != "half" else b'[{"market": ')
+        self.wfile.flush()
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def fake_bithumb(monkeypatch):
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _FakeBithumb)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    monkeypatch.setattr(coins, "MARKET_LIST_URL", f"http://127.0.0.1:{server.server_port}/v1/market/all")
+    monkeypatch.setattr(coins, "MARKET_LIST_TIMEOUT_SECONDS", 0.3)
+    yield _FakeBithumb
+    server.shutdown()
+    server.server_close()
+
+
+def test_타임아웃은_3초():
+    assert coins.MARKET_LIST_TIMEOUT_SECONDS == 3
+
+
+def test_빗썸이_정상이면_한글_이름을_받는다(fake_bithumb):
+    fake_bithumb.mode = "ok"
+    assert coins.load_market_list() == [{"market": "KRW-BTC", "korean_name": "비트코인"}]
+
+
+@pytest.mark.parametrize("mode", ["slow", "drop", "broken", "bad_bytes", "wrong_shape", "half"])
+def test_빗썸이_실패하거나_느리면_빈_목록이고_멈추지_않는다(fake_bithumb, mode):
+    fake_bithumb.mode = mode
+    started = _time.monotonic()
+    assert coins.load_market_list() == []
+    assert _time.monotonic() - started < 1.5   # 타임아웃만큼만 기다려요
+
+
+def test_빗썸이_꺼져_있어도_DB_마켓_코드로_계속한다(monkeypatch):
+    monkeypatch.setattr(coins, "MARKET_LIST_URL", "http://127.0.0.1:1/v1/market/all")   # 아무도 안 듣는 주소
+    catalog = coins.CatalogCache(markets=lambda: ["KRW-BTC"])()
+    assert catalog.find("내 BTC 손익") == ["BTC"] and catalog.find("비트코인 손익") == []
+
+
+def test_이름_목록_함수가_어떤_에러를_내도_DB_마켓_코드로_계속한다():
+    def broken():
+        raise RuntimeError("예상 못 한 에러")
+    now = [0.0]
+    cache = coins.CatalogCache(markets=lambda: ["KRW-BTC"], market_list=broken, clock=lambda: now[0])
+    assert cache().find("KRW-BTC 손익") == ["BTC"]
+    now[0] = coins.RETRY_AFTER_FAILURE_SECONDS + 1    # 실패했으면 5분 뒤에 다시 시도해요
+    assert cache().find("BTC") == ["BTC"]
+
+
+def test_빗썸이_실패해도_에이전트는_답하고_코드_이름으로_안전장치가_동작한다():
+    def broken():
+        raise TimeoutError
+    cache = coins.CatalogCache(markets=lambda: ["KRW-ETH"], market_list=broken)
+    llm, tool = FakeLlm(SUMMARY_ONLY, ["ETH 실현 손익은 -7,777원이에요."]), FakeTool(raws={"get_by_market": BY_MARKET})
+    res = TradeJournalAgent(llm=llm, tool=tool, coins=cache).ask("내 ETH 손익은?", "owner", today=TODAY)
+    assert [c[0] for c in tool.calls] == ["get_summary", "get_by_market"] and res.verified

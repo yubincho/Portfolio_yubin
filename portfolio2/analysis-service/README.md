@@ -13,7 +13,7 @@ POST /review {"from_date": "2026-01-01", "to_date": "2026-06-30"}
 
 ```powershell
 uv run uvicorn app.main:app --reload --port 8000   # http://localhost:8000/docs
-uv run pytest                                       # 단위 테스트 197개 (DB·Gemini·Spring 없이)
+uv run pytest                                       # 단위 테스트 208개 (DB·Gemini·Spring 없이)
 uv run python -m scripts.compare_prompts            # 같은 기간을 프롬프트 v1/v2로 비교
 uv run python -m scripts.evaluate_agent            # LangSmith 평가 verify-on vs verify-off (Spring만 켜면 돼요, 15~20분)
 uv run python -m scripts.boundary_check            # 경계 질문 4개 × 5번 (섞인 질문 판단이 흔들리는지)
@@ -49,7 +49,7 @@ START → guard ─(투자 권유·예측: "살까?", "오를까?")→ refuse (I
 | `rewrite` | ○ | 검증 실패 이유를 알려 주고 한 번만 다시 씀 |
 | `fallback` | ✕ | 또 실패하면: 권유 표현이 있으면 안전 문구, 코인 이름 문제면 "그 코인 기록을 확인하지 못했다"는 정해진 문구로 바꾸고, 숫자 문제면 답은 두고 `verified=false` |
 
-**코인 이름 목록** (`app/agent/coins.py`, 하드코딩 없음): 내가 거래한 코인은 DB `bithumb_order`의 마켓 목록(analyst, SELECT만), 한글·영어 이름과 거래 안 한 코인은 빗썸 공개 API `/v1/market/all`(키 없음, 5초 타임아웃)에서 받아 1시간 기억해요. 거래한 코인은 모든 이름(비트코인, Bitcoin, BTC, KRW-BTC), 거래 안 한 코인은 3글자 이상 한글 이름과 `KRW-XXX`만 찾아요("우", "알파" 같은 짧은 이름이 보통 단어와 헷갈려서). "비트코인"과 "비트코인캐시"처럼 겹치면 긴 이름을 먼저 찾아요. DB나 빗썸 목록을 못 받으면 코인 검사를 건너뛰거나 코드로만 찾아요 (답 전체가 실패하지 않게).
+**코인 이름 목록** (`app/agent/coins.py`, 하드코딩 없음): 내가 거래한 코인은 DB `bithumb_order`의 마켓 목록(analyst, SELECT만), 한글·영어 이름과 거래 안 한 코인은 빗썸 공개 API `/v1/market/all`(키 없음, 3초 타임아웃)에서 받아 1시간 기억해요. 거래한 코인은 모든 이름(비트코인, Bitcoin, BTC, KRW-BTC), 거래 안 한 코인은 3글자 이상 한글 이름과 `KRW-XXX`만 찾아요("우", "알파" 같은 짧은 이름이 보통 단어와 헷갈려서). "비트코인"과 "비트코인캐시"처럼 겹치면 긴 이름을 먼저 찾아요. DB를 못 읽으면 코인 검사를 건너뛰고, 빗썸 목록이 실패·느림·끊김·깨진 응답이면 DB 마켓 코드(BTC, KRW-BTC)로만 찾아요 (답 전체가 실패하지 않게, 5분 뒤 다시 시도).
 
 도구 4개 (LLM이 고르는 값에 user_id 칸은 없음):
 
