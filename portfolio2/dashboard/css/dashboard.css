@@ -202,7 +202,8 @@ body {
 /* 옆 최근 매도 카드가 더 길면 차트가 그 높이까지 늘어나요 (빈 공간 없이) */
 .mid-grid figure { display: flex; flex-direction: column; }
 .mid-grid .chart-box { flex: 1 1 230px; height: auto; min-height: 230px; }
-.additional-grid .section-title .hint { display: block; margin-top: 4px; word-break: keep-all; }
+/* 차트 제목 옆 괄호 설명은 제목 아래 줄로 (월별 차트 · 아래 세 차트) */
+.mid-grid figure .section-title .hint, .additional-grid .section-title .hint { display: block; margin-top: 4px; word-break: keep-all; }
 
 /* ---------- AI 리뷰 ---------- */
 /* 로봇 뒤 주황빛: 로봇 가운데(--halo-x, --halo-y)에서 퍼져서 파란 카드 바탕으로 흐려져요 */
