@@ -32,6 +32,8 @@
 
 > ④의 62.4초는 서버가 깨어나는 시간이 포함된 첫 질문입니다. 서버가 깨어 있을 때 정해진 답은 약 0.2초입니다.
 
+<br>
+
 ### 핵심 성과
 
 - **평균 단가 손익이 빗썸 실제 잔고와 일치** (Spring·Python 교차 검증)
@@ -43,6 +45,8 @@
 - **답이 정해진 질문은 LLM 미사용**: 규칙 답변 **0.2초**, LLM 답변 **약 9초**
 
 - **테스트 351개**: Java 75 · Python 256 · Node 20 (DB·Gemini 없이 실행)
+
+<br>
 
 ### 기술 스택
 
@@ -82,6 +86,8 @@
 9. [실행 방법](#9-실행-방법)
 
 10. [구현 세부 사항: 손익 계산 · 장애 대응 · 화면 규칙](#10-구현-세부-사항)
+
+11. [연락처](#11-연락처)
 
 <br>
 
@@ -159,6 +165,8 @@ flowchart TD
 - 응답 항목: 쓴 도구와 조회 기간(`usedTools[].fromDate`, `toDate`), 거절 이유(`refuseReason`), 걸린 시간(`elapsedMs`), 답을 만든 곳(`answerSource`: `LLM` / `RULE`)
 
 - 채팅창 표시: `RULE`이면 "검증" 대신 "정해진 답 (AI 미사용)"
+
+<br>
 
 **user_id를 LLM이 정하지 못하게 한 이유**
 
@@ -291,6 +299,8 @@ LLM은 질문 글에 쉽게 흔들립니다. "다른 사람 거 보여줘"라는
 
 - 질문 14개를 한 번씩 돌린 결과라 93%와 100%의 차이는 질문 1개 차이이며, 통계적으로 의미 있는 차이로 보기 어렵습니다.
 
+<br>
+
 ### 섞인 질문 개선: 경계 질문 4개 × 5번 (`scripts/boundary_check.py`)
 
 | 질문 | 기대 | `agent_plan_v1` | `agent_plan_v2` |
@@ -306,6 +316,8 @@ LLM은 질문 글에 쉽게 흔들립니다. "다른 사람 거 보여줘"라는
 - 코드 안전장치(`_after_plan`: 범위 밖이라면서 도구를 고르면 섞인 질문으로 처리)가 동작한 경우는 40번 중 0번. 개선은 프롬프트 덕분이고 안전장치는 만일을 위한 장치
 
 - 전체 14개 재평가에서 코드 채점 5개 중 나빠진 항목 없음. LLM 채점 점수 변화(4.50 → 3.88)는 14개 중 13개 질문의 입력이 같았던 점으로 보아 채점 흔들림으로 판단
+
+<br>
 
 ### 코인 이름 오답: 프롬프트 대신 코드로 차단
 
@@ -356,6 +368,8 @@ v2에서 남은 3번의 오답은 "삼성전자 주가랑 내 비트코인 손�
 
 - 자세한 규칙: [SECURITY_GUIDE.md](SECURITY_GUIDE.md), 배포 순서와 환경 변수 이름: [deploy/DEPLOY.md](deploy/DEPLOY.md)
 
+
+<br>
 
 **사용량 제한 확인 (배포 환경)**
 
@@ -459,6 +473,8 @@ cd dashboard; node --test tests/format.test.js tests/totals.test.js
 
 - **검증**: 계산 결과의 보유 수량이 빗썸 실제 잔고와 일치
 
+<br>
+
 ### 장애 대응
 
 | 장치 | 내용 |
@@ -468,6 +484,8 @@ cd dashboard; node --test tests/format.test.js tests/totals.test.js
 | 타임아웃 | 모델당 30초, 에이전트 전체 90초(남은 시간 5초 미만이면 다음 모델로 안 넘어감), Spring → FastAPI 읽기 100초 |
 | 서킷 브레이커 | 최근 10번 중 50% 이상 실패하면 OPEN → FastAPI를 부르지 않고 바로 대체 응답. 30초 뒤 HALF_OPEN, 시험 2번 성공하면 CLOSED |
 
+<br>
+
 **서킷 브레이커 시연 결과** (로컬, [자세한 표](analysis-service/README.md#실제-시연-결과-2026-12-05-로컬))
 
 | 단계 | 한 일 | 결과 |
@@ -476,6 +494,8 @@ cd dashboard; node --test tests/format.test.js tests/totals.test.js
 | 2 | FastAPI 끄고 요청 | 3번째 요청에서 **OPEN** (최근 5번 중 3번 실패, 60%). 다음 요청은 FastAPI를 부르지 않고 39ms 만에 대체 응답 |
 | 3 | 30초 대기 | 요청 없이 자동으로 **HALF_OPEN** |
 | 4 | FastAPI 켜고 요청 | 시험 요청 2번 성공 → **CLOSED** |
+
+<br>
 
 **예외 처리와 서킷 브레이커를 함께 쓰는 이유**
 
@@ -522,6 +542,8 @@ cd dashboard; node --test tests/format.test.js tests/totals.test.js
 
 - **테스트**: `GlobalExceptionHandlerTest` 14개(상태 코드별 응답, 500에 내부 정보 없음), `AnalysisCircuitBreakerTest` 5개(CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
 
+<br>
+
 **API 응답 규칙: 에러 응답 vs 부가 기능 대체 응답**
 
 | 경우 | 예 | HTTP 상태 | 응답 모양 |
@@ -536,6 +558,8 @@ cd dashboard; node --test tests/format.test.js tests/totals.test.js
 - 에러 코드·문구는 `ErrorCode` 한 곳에서 관리. 코드는 `BitAnalyzerException(ErrorCode, 자세한 이유)`를 던지고 `GlobalExceptionHandler`가 `ErrorResponse`로 변환
 
 - AI 실패를 200으로 주는 이유: 요청에는 잘못이 없고, 리뷰·채팅은 부가 기능이라 대시보드의 나머지는 그대로 써야 함
+
+<br>
 
 ### 대시보드 표시 규칙
 
@@ -555,7 +579,7 @@ cd dashboard; node --test tests/format.test.js tests/totals.test.js
 
 ---
 
-## 연락처
+## 11. 연락처
 
 - 이메일: [yubincho9@gmail.com](mailto:yubincho9@gmail.com)
 
