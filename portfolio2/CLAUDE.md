@@ -132,6 +132,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 
 - `backend/src/main/resources/application.yml`, `analysis-service/.env` (둘 다 .gitignore)
 - 빗썸 access/secret key, DB 비밀번호, `GEMINI_API_KEY`
+- **설정 파일(`application*.yml`, `.env`)을 확인할 때는 내용을 출력하지 않아요** (`cat`, `Read`, 값까지 보이는 `grep` 금지, 2026-12-06 사고 뒤 추가).
+  키 이름만 검색해요: 예) `grep -noE "^\s*[A-Za-z_.-]+:" application.yml`, `grep -oE "^[A-Z_]+=" .env`. 값이 있는지만 알고 싶으면 코드에서 길이·존재 여부만 출력.
+  (값이 `${환경 변수}`뿐인 `application-prod.yml`은 예외로 읽어도 돼요)
 - 위험한 SQL(DELETE 등)을 시험할 때는 `BEGIN; ... ROLLBACK;`으로 감싸고, 실행 전 `SELECT current_user;` 확인.
 - `git push`, 테이블 삭제처럼 되돌리기 어려운 작업은 먼저 물어보기.
 
