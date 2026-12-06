@@ -28,18 +28,16 @@ GCS → Airflow → BigQuery → dbt → Data Mart 로 이어지는
 
 <br><br>
 
-## Portfolio 2 — BitAnalyzer: 개인 암호화폐 거래 분석 시스템
+## Portfolio 2 — BitAnalyzer: 빗썸 매매 기록 분석 AI 에이전트
 
-빗썸 API로 개인 거래 데이터를 수집하고, 거래 내역을 정제·적재하는
-데이터 파이프라인을 구축한 프로젝트입니다.
+제 빗썸 매매 기록을 분석하는 개인용 AI 에이전트 도구입니다. 투자 권유는 하지 않고, 숫자는 코드로 검증합니다.
 
-Java Spring 백엔드와 Python 기반 분석 서비스를 분리한
-세미 마이크로서비스 구조로 설계했습니다.
-
-- **데이터 수집**: 빗썸 API 연동으로 개인 거래·자산 데이터 수집
-- **데이터 정제**: 거래 내역 파일을 정제·표준화하여 분석용 데이터로 가공
-- **아키텍처**: Spring(백엔드) + Python(분석) 세미 마이크로서비스 분리
-- **데이터 모델링**: 거래 데이터 저장을 위한 테이블 설계
+- **데모**: https://yubincho.github.io/Portfolio_yubin/ (무료 서버라 첫 AI 답변은 1분쯤 걸릴 수 있습니다)
+- **손익 계산**: 빗썸 주문·출금 수집 → 평균 단가(이동평균법) 손익 계산, 보유 수량이 빗썸 실제 잔고와 일치
+- **AI 에이전트**: LangGraph로 질문 검사 → 도구(Spring 통계 API) 호출 → 답 쓰기 → 코드 검증 흐름 구성
+- **평가**: LangSmith 평가와 반복 측정으로 섞인 질문 처리 10/20 → 17/20, 코인 이름 오답 2/5 → 5/5
+- **배포**: Spring(Render 싱가포르) + FastAPI(Render Oregon) + Neon PostgreSQL + GitHub Pages
+- **기술 스택**: Java 17 · Spring Boot · Python · FastAPI · LangGraph · Gemini · LangSmith · PostgreSQL · Docker
 
 ➡️ 자세한 내용은 [`portfolio2/`](https://github.com/yubincho/Portfolio_yubin/tree/main/portfolio2) 폴더에서 확인할 수 있습니다.
 

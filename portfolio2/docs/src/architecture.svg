@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="600" viewBox="0 0 1300 600">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#5E6670"/>
+    </marker>
+    <marker id="arrowG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#4E9A1A"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#111418" flood-opacity="0.07"/>
+    </filter>
+    <style>
+      text { font-family: Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; fill: #111418; }
+      .group { font-size: 17px; font-weight: 800; }
+      .groupSub { font-size: 13px; font-weight: 600; fill: #5E6670; }
+      .t { font-size: 18px; font-weight: 800; }
+      .s { font-size: 13px; font-weight: 600; fill: #5E6670; }
+      .chip { font-size: 12px; font-weight: 700; fill: #3D7A12; }
+      .lbl { font-size: 13px; font-weight: 700; fill: #3D4650; }
+      .lblG { font-size: 13px; font-weight: 700; fill: #3D7A12; }
+      .node { fill: #FFFFFF; stroke: #E1E5EA; stroke-width: 1.5; }
+      .nodeG { fill: #F4FBEA; stroke: #A8E063; stroke-width: 1.8; }
+      .line { stroke: #5E6670; stroke-width: 2; fill: none; }
+      .lineG { stroke: #4E9A1A; stroke-width: 2.2; fill: none; }
+      .dash { stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+
+  <rect width="1300" height="600" fill="#FFFFFF"/>
+
+  <!-- 로컬 -->
+  <rect x="20" y="20" width="320" height="560" rx="20" fill="#F6F8F4" stroke="#C9CFD6" stroke-width="1.5" stroke-dasharray="8 6"/>
+  <text x="44" y="56" class="group">로컬 PC</text>
+  <text x="44" y="78" class="groupSub">수집 · 손익 계산 (배포 안 함)</text>
+
+  <rect x="44" y="110" width="272" height="86" rx="14" class="node" filter="url(#sh)"/>
+  <text x="66" y="145" class="t">빗썸 API</text>
+  <text x="66" y="170" class="s">조회 전용 키 · 등록한 IP에서만</text>
+
+  <rect x="44" y="250" width="272" height="96" rx="14" class="node" filter="url(#sh)"/>
+  <text x="66" y="285" class="t">Spring Boot</text>
+  <text x="66" y="309" class="s">주문·출금 수집</text>
+  <text x="66" y="329" class="s">→ 평균 단가 손익 계산</text>
+
+  <rect x="44" y="400" width="272" height="96" rx="14" class="node" filter="url(#sh)"/>
+  <text x="66" y="435" class="t">PostgreSQL</text>
+  <text x="66" y="459" class="s">원본 주문 + 계산 결과</text>
+  <text x="66" y="479" class="s">(원본 주문·주문 ID는 로컬에만)</text>
+
+  <path d="M180 196 V246" class="line" marker-end="url(#arrow)"/>
+  <path d="M180 346 V396" class="line" marker-end="url(#arrow)"/>
+
+  <!-- 배포 -->
+  <rect x="380" y="20" width="900" height="560" rx="20" fill="#FFFFFF" stroke="#D5EDB6" stroke-width="2"/>
+  <text x="404" y="56" class="group">배포 (공개 데모)</text>
+  <text x="404" y="78" class="groupSub">조회 · AI 서버 · 대시보드</text>
+
+  <!-- GitHub Pages -->
+  <rect x="404" y="120" width="210" height="110" rx="14" class="node" filter="url(#sh)"/>
+  <text x="424" y="155" class="t">GitHub Pages</text>
+  <text x="424" y="180" class="s">대시보드 + AI 채팅</text>
+  <text x="424" y="202" class="s">정적 HTML · data.json</text>
+
+  <!-- Spring -->
+  <rect x="680" y="110" width="250" height="130" rx="14" class="nodeG" filter="url(#sh)"/>
+  <text x="700" y="145" class="t">Spring Boot</text>
+  <text x="700" y="168" class="s">Render · 싱가포르</text>
+  <rect x="700" y="182" width="72" height="24" rx="12" fill="#DDF3C6"/><text x="736" y="199" class="chip" text-anchor="middle">통계 API</text>
+  <rect x="778" y="182" width="84" height="24" rx="12" fill="#DDF3C6"/><text x="820" y="199" class="chip" text-anchor="middle">사용량 제한</text>
+  <rect x="700" y="210" width="96" height="24" rx="12" fill="#DDF3C6"/><text x="748" y="227" class="chip" text-anchor="middle">서킷 브레이커</text>
+
+  <!-- FastAPI -->
+  <rect x="1000" y="110" width="256" height="130" rx="14" class="nodeG" filter="url(#sh)"/>
+  <text x="1020" y="145" class="t">FastAPI + LangGraph</text>
+  <text x="1020" y="168" class="s">Render · Oregon (미국)</text>
+  <rect x="1020" y="182" width="92" height="24" rx="12" fill="#DDF3C6"/><text x="1066" y="199" class="chip" text-anchor="middle">AI 에이전트</text>
+  <rect x="1118" y="182" width="72" height="24" rx="12" fill="#DDF3C6"/><text x="1154" y="199" class="chip" text-anchor="middle">AI 리뷰</text>
+  <rect x="1020" y="210" width="96" height="24" rx="12" fill="#DDF3C6"/><text x="1068" y="227" class="chip" text-anchor="middle">내부 토큰 검사</text>
+
+  <!-- Gemini / LangSmith -->
+  <rect x="1060" y="320" width="196" height="76" rx="14" class="node" filter="url(#sh)"/>
+  <text x="1080" y="352" class="t">Gemini</text>
+  <text x="1080" y="376" class="s">LLM · 답 쓰기</text>
+  <rect x="1060" y="440" width="196" height="76" rx="14" fill="#FFFFFF" stroke="#C9CFD6" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="1080" y="472" class="t">LangSmith</text>
+  <text x="1080" y="496" class="s">추적 · 평가</text>
+
+  <!-- Neon -->
+  <rect x="680" y="400" width="250" height="116" rx="14" class="node" filter="url(#sh)"/>
+  <text x="700" y="435" class="t">Neon PostgreSQL</text>
+  <text x="700" y="459" class="s">싱가포르 · 계산 결과 표만</text>
+  <text x="700" y="481" class="s">읽기 전용 analyst · SSL</text>
+  <text x="700" y="501" class="s">(주문 ID·원본 주문 없음)</text>
+
+  <!-- 화살표 -->
+  <path d="M614 175 H676" class="line" marker-end="url(#arrow)"/>
+  <text x="645" y="164" class="lbl" text-anchor="middle">통계·질문</text>
+
+  <path d="M930 152 H996" class="lineG" marker-end="url(#arrowG)"/>
+  <text x="963" y="141" class="lblG" text-anchor="middle">질문</text>
+  <path d="M1000 205 H934" class="lineG" marker-end="url(#arrowG)"/>
+  <text x="965" y="226" class="lblG" text-anchor="middle">도구 호출</text>
+
+  <path d="M805 240 V396" class="line" marker-end="url(#arrow)"/>
+  <text x="815" y="330" class="lbl">SELECT만</text>
+
+  <path d="M1158 240 V316" class="line" marker-end="url(#arrow)"/>
+  <path d="M1240 240 V280 H1270 V478 H1260" class="line dash" marker-end="url(#arrow)"/>
+
+  <path d="M1020 240 V458 H934" class="line" marker-end="url(#arrow)"/>
+  <text x="944" y="448" class="lbl">리뷰용 읽기</text>
+
+  <!-- 로컬 → Neon -->
+  <path d="M316 448 H676" class="lineG" marker-end="url(#arrowG)"/>
+  <text x="496" y="436" class="lblG" text-anchor="middle">migrate_to_neon.py</text>
+  <text x="496" y="472" class="lbl" text-anchor="middle">계산 결과만 옮김 · 주문 ID 제외</text>
+
+  <!-- 아래 설명 -->
+  <text x="404" y="556" class="groupSub">에이전트 도구는 DB 대신 Spring 통계 API 호출 → 대시보드와 AI가 항상 같은 숫자</text>
+</svg>

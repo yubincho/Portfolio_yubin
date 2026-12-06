@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="560" viewBox="0 0 1300 560">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#5E6670"/>
+    </marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#4E9A1A"/>
+    </marker>
+    <marker id="aR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#C2410C"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#111418" flood-opacity="0.07"/>
+    </filter>
+    <style>
+      text { font-family: Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; fill: #111418; }
+      .t { font-size: 17px; font-weight: 800; }
+      .s { font-size: 12.5px; font-weight: 600; fill: #5E6670; }
+      .tag { font-size: 11px; font-weight: 800; }
+      .lbl { font-size: 12.5px; font-weight: 700; fill: #3D4650; }
+      .lblG { font-size: 12.5px; font-weight: 700; fill: #3D7A12; }
+      .lblR { font-size: 12.5px; font-weight: 700; fill: #C2410C; }
+      .code { fill: #FFFFFF; stroke: #D3D8DE; stroke-width: 1.5; }
+      .llm { fill: #F4FBEA; stroke: #8CD43A; stroke-width: 2; }
+      .rule { fill: #F6F8F4; stroke: #C9CFD6; stroke-width: 1.5; stroke-dasharray: 6 5; }
+      .line { stroke: #5E6670; stroke-width: 2; fill: none; }
+      .lineG { stroke: #4E9A1A; stroke-width: 2.2; fill: none; }
+      .lineR { stroke: #C2410C; stroke-width: 2; fill: none; }
+      .legend { font-size: 13px; font-weight: 700; fill: #3D4650; }
+      .note { font-size: 13px; font-weight: 600; fill: #5E6670; }
+    </style>
+  </defs>
+
+  <rect width="1300" height="560" fill="#FFFFFF"/>
+
+  <!-- 범례 -->
+  <rect x="24" y="22" width="26" height="18" rx="5" class="code"/><text x="58" y="36" class="legend">코드 (규칙·실행·검증)</text>
+  <rect x="236" y="22" width="26" height="18" rx="5" class="llm"/><text x="270" y="36" class="legend">LLM (Gemini)</text>
+  <rect x="400" y="22" width="26" height="18" rx="5" class="rule"/><text x="434" y="36" class="legend">정해진 답 (AI 미사용, 약 0.2초)</text>
+
+  <!-- 메인 줄 -->
+  <rect x="24" y="130" width="96" height="70" rx="35" fill="#111418"/>
+  <text x="72" y="171" class="t" text-anchor="middle" style="fill:#FFFFFF">질문</text>
+
+  <rect x="160" y="110" width="160" height="110" rx="14" class="code" filter="url(#sh)"/>
+  <text x="178" y="140" class="tag" style="fill:#5E6670">① 코드</text>
+  <text x="178" y="166" class="t">guard</text>
+  <text x="178" y="188" class="s">문형 규칙으로</text>
+  <text x="178" y="206" class="s">투자 권유·예측 차단</text>
+
+  <rect x="360" y="110" width="170" height="110" rx="14" class="llm" filter="url(#sh)"/>
+  <text x="378" y="140" class="tag" style="fill:#3D7A12">② LLM</text>
+  <text x="378" y="166" class="t">plan_tools</text>
+  <text x="378" y="188" class="s">도구와 기간 고르기</text>
+  <text x="378" y="206" class="s">코인 이름 → 코인별 도구</text>
+
+  <rect x="570" y="110" width="170" height="110" rx="14" class="code" filter="url(#sh)"/>
+  <text x="588" y="140" class="tag" style="fill:#5E6670">③ 코드</text>
+  <text x="588" y="166" class="t">run_tools</text>
+  <text x="588" y="188" class="s">Spring 통계 API 호출</text>
+  <text x="588" y="206" class="s">user_id·토큰은 코드가</text>
+
+  <rect x="780" y="110" width="170" height="110" rx="14" class="llm" filter="url(#sh)"/>
+  <text x="798" y="140" class="tag" style="fill:#3D7A12">④ LLM</text>
+  <text x="798" y="166" class="t">write_answer</text>
+  <text x="798" y="188" class="s">도구 결과 글자만</text>
+  <text x="798" y="206" class="s">근거로 답 쓰기</text>
+
+  <rect x="990" y="110" width="170" height="110" rx="14" class="code" filter="url(#sh)"/>
+  <text x="1008" y="140" class="tag" style="fill:#5E6670">⑤ 코드</text>
+  <text x="1008" y="166" class="t">verify</text>
+  <text x="1008" y="188" class="s">숫자·부호·권유 표현</text>
+  <text x="1008" y="206" class="s">코인 이름 확인</text>
+
+  <rect x="1200" y="130" width="80" height="70" rx="35" fill="#4E9A1A"/>
+  <text x="1240" y="171" class="t" text-anchor="middle" style="fill:#FFFFFF">답</text>
+
+  <path d="M120 165 H156" class="line" marker-end="url(#a)"/>
+  <path d="M320 165 H356" class="line" marker-end="url(#a)"/>
+  <path d="M530 165 H566" class="line" marker-end="url(#a)"/>
+  <path d="M740 165 H776" class="line" marker-end="url(#a)"/>
+  <path d="M950 165 H986" class="line" marker-end="url(#a)"/>
+  <path d="M1160 165 H1196" class="lineG" marker-end="url(#aG)"/>
+  <text x="1178" y="154" class="lblG" text-anchor="middle">통과</text>
+
+  <!-- 갈래: 정해진 답 -->
+  <rect x="150" y="320" width="180" height="84" rx="14" class="rule"/>
+  <text x="168" y="352" class="t">거절</text>
+  <text x="168" y="376" class="s">INVESTMENT_ADVICE</text>
+  <text x="168" y="394" class="s">"살까?", "오를까?"</text>
+
+  <rect x="355" y="320" width="180" height="84" rx="14" class="rule"/>
+  <text x="373" y="352" class="t">거절</text>
+  <text x="373" y="376" class="s">OUT_OF_SCOPE</text>
+  <text x="373" y="394" class="s">날씨·주식·일반 상식</text>
+
+  <rect x="560" y="320" width="190" height="84" rx="14" class="rule"/>
+  <text x="578" y="352" class="t">no_sells</text>
+  <text x="578" y="376" class="s">기간 매도 0건이면</text>
+  <text x="578" y="394" class="s">가장 최근 매도일 안내</text>
+
+  <path d="M240 220 V316" class="lineR" marker-end="url(#aR)"/>
+  <path d="M445 220 V316" class="lineR" marker-end="url(#aR)"/>
+  <path d="M655 220 V316" class="lineR" marker-end="url(#aR)"/>
+
+  <!-- 갈래: 다시 쓰기 / 정해진 문구 -->
+  <rect x="800" y="320" width="170" height="84" rx="14" class="llm"/>
+  <text x="818" y="352" class="t">rewrite</text>
+  <text x="818" y="376" class="s">실패 이유를 알려 주고</text>
+  <text x="818" y="394" class="s">한 번만 다시 쓰기</text>
+
+  <rect x="1020" y="320" width="230" height="84" rx="14" class="rule"/>
+  <text x="1038" y="352" class="t">fallback</text>
+  <text x="1038" y="376" class="s">권유·코인 이름 문제 → 정해진 문구</text>
+  <text x="1038" y="394" class="s">숫자 문제 → "숫자 확인 필요"</text>
+
+  <path d="M1030 220 V270 H900 V316" class="lineR" marker-end="url(#aR)"/>
+  <text x="965" y="262" class="lblR" text-anchor="middle">처음 실패</text>
+  <path d="M940 320 V290 H1060 V224" class="lineG" marker-end="url(#aG)"/>
+  <text x="1000" y="306" class="lblG" text-anchor="middle">다시 검증</text>
+  <path d="M1130 220 V316" class="lineR" marker-end="url(#aR)"/>
+  <text x="1140" y="270" class="lblR">또 실패</text>
+
+  <!-- 아래 설명 -->
+  <rect x="24" y="450" width="1252" height="84" rx="14" fill="#F6F8F4"/>
+  <text x="48" y="482" class="note">한도: 질문 하나에 LLM 최대 4번 · 도구 최대 3번 · 전체 90초  |  LLM 실패 시 다음 모델로 자동 전환, 실패한 모델은 5분 건너뛰기</text>
+  <text x="48" y="510" class="note">LLM이 고르는 값에는 user_id 칸이 없음 → 다른 사람 데이터 조회 불가  |  응답에 쓴 도구·조회 기간·답을 만든 곳(LLM/RULE) 표시</text>
+</svg>

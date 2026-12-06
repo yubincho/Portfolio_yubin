@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="900" viewBox="0 0 1300 900">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#5E6670"/></marker>
+    <marker id="aR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#C2410C"/></marker>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#4E9A1A"/></marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#111418" flood-opacity="0.07"/></filter>
+    <style>
+      text { font-family: Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; fill: #111418; }
+      .h { font-size: 22px; font-weight: 800; }
+      .hs { font-size: 13.5px; font-weight: 600; fill: #5E6670; }
+      .k { font-size: 13px; font-weight: 800; fill: #5E6670; }
+      .v { font-size: 15px; font-weight: 700; }
+      .t { font-size: 16px; font-weight: 800; }
+      .s { font-size: 12.5px; font-weight: 600; fill: #5E6670; }
+      .lblR { font-size: 12.5px; font-weight: 700; fill: #C2410C; }
+      .lblG { font-size: 12.5px; font-weight: 700; fill: #3D7A12; }
+      .sec { font-size: 18px; font-weight: 800; }
+      .node { fill: #FFFFFF; stroke: #D3D8DE; stroke-width: 1.5; }
+      .line { stroke: #5E6670; stroke-width: 2; fill: none; }
+      .lineR { stroke: #C2410C; stroke-width: 2; fill: none; }
+      .lineG { stroke: #4E9A1A; stroke-width: 2.2; fill: none; }
+    </style>
+  </defs>
+  <rect width="1300" height="900" fill="#FFFFFF"/>
+
+  <!-- 왼쪽 카드: 예외 처리 -->
+  <rect x="24" y="20" width="612" height="370" rx="18" fill="#FFF7F2" stroke="#F6C9B0" stroke-width="1.8"/>
+  <rect x="48" y="44" width="40" height="40" rx="12" fill="#C2410C"/>
+  <text x="68" y="71" text-anchor="middle" style="fill:#FFFFFF;font-size:20px;font-weight:800">!</text>
+  <text x="102" y="64" class="h">예외 처리</text>
+  <text x="102" y="84" class="hs">BitAnalyzerException + GlobalExceptionHandler</text>
+
+  <text x="48" y="130" class="k">다루는 실패</text>
+  <text x="48" y="154" class="v">요청이 잘못됨 (400·404·405·415)</text>
+  <text x="48" y="176" class="v">서버 코드 버그 (500)</text>
+  <text x="48" y="214" class="k">성격</text>
+  <text x="48" y="238" class="v">요청마다 한 번 판단하는 실패</text>
+  <text x="48" y="276" class="k">결과</text>
+  <rect x="48" y="288" width="232" height="30" rx="15" fill="#FFE4D6"/>
+  <text x="164" y="308" text-anchor="middle" style="fill:#C2410C;font-size:14px;font-weight:800">ErrorResponse (에러 응답)</text>
+  <text x="48" y="350" class="k">목적</text>
+  <text x="48" y="372" class="v">응답 모양을 한 곳에서 통일 · 내부 정보 노출 차단</text>
+
+  <!-- 오른쪽 카드: 서킷 브레이커 -->
+  <rect x="664" y="20" width="612" height="370" rx="18" fill="#F4FBEA" stroke="#A8E063" stroke-width="1.8"/>
+  <rect x="688" y="44" width="40" height="40" rx="12" fill="#4E9A1A"/>
+  <path d="M711 50 L700 67 H709 L705 79 L717 61 H708 Z" fill="#FFFFFF"/>
+  <text x="742" y="64" class="h">서킷 브레이커</text>
+  <text x="742" y="84" class="hs">Resilience4j · Spring → FastAPI 호출을 감쌈</text>
+
+  <text x="688" y="130" class="k">다루는 실패</text>
+  <text x="688" y="154" class="v">바깥 서버(FastAPI·Gemini)가</text>
+  <text x="688" y="176" class="v">느리거나 꺼짐</text>
+  <text x="688" y="214" class="k">성격</text>
+  <text x="688" y="238" class="v">잠깐 이어지는 실패 (다시 보내면 성공할 수 있음)</text>
+  <text x="688" y="276" class="k">결과</text>
+  <rect x="688" y="288" width="300" height="30" rx="15" fill="#DDF3C6"/>
+  <text x="838" y="308" text-anchor="middle" style="fill:#3D7A12;font-size:14px;font-weight:800">200 + status: UNAVAILABLE (대체 응답)</text>
+  <text x="688" y="350" class="k">목적</text>
+  <text x="688" y="372" class="v">기다리지 않고 바로 대체 응답 · Spring 스레드 보호</text>
+
+  <!-- 한 줄 결론 -->
+  <rect x="24" y="410" width="1252" height="56" rx="14" fill="#111418"/>
+  <text x="650" y="445" text-anchor="middle" style="fill:#FFFFFF;font-size:17px;font-weight:800">요청의 잘못은 예외 처리로 빠르게 거절 · 바깥 서버의 장애는 서킷 브레이커로 격리</text>
+
+  <!-- 흐름 -->
+  <text x="24" y="512" class="sec">요청 흐름</text>
+
+  <rect x="24" y="540" width="110" height="64" rx="32" fill="#111418"/>
+  <text x="79" y="578" text-anchor="middle" style="fill:#FFFFFF;font-size:16px;font-weight:800">요청</text>
+
+  <rect x="170" y="532" width="160" height="80" rx="14" class="node" filter="url(#sh)"/>
+  <text x="188" y="566" class="t">Controller</text><text x="188" y="590" class="s">입력 검사</text>
+
+  <rect x="366" y="532" width="170" height="80" rx="14" class="node" filter="url(#sh)"/>
+  <text x="384" y="566" class="t">Service</text><text x="384" y="590" class="s">Review · Agent</text>
+
+  <rect x="572" y="520" width="250" height="104" rx="14" fill="#F4FBEA" stroke="#8CD43A" stroke-width="2" filter="url(#sh)"/>
+  <text x="590" y="552" class="t">AnalysisClient</text>
+  <text x="590" y="576" class="s">서킷 브레이커가 RestClient 감쌈</text>
+  <text x="590" y="598" class="s">연결 3초 · 읽기 100초</text>
+
+  <rect x="858" y="532" width="160" height="80" rx="14" class="node" filter="url(#sh)"/>
+  <text x="876" y="566" class="t">FastAPI</text><text x="876" y="590" class="s">Render · Oregon</text>
+
+  <rect x="1054" y="532" width="160" height="80" rx="14" class="node" filter="url(#sh)"/>
+  <text x="1072" y="566" class="t">Gemini</text><text x="1072" y="590" class="s">무료 등급</text>
+
+  <path d="M134 572 H166" class="line" marker-end="url(#a)"/>
+  <path d="M330 572 H362" class="line" marker-end="url(#a)"/>
+  <path d="M536 572 H568" class="line" marker-end="url(#a)"/>
+  <path d="M822 572 H854" class="line" marker-end="url(#a)"/>
+  <path d="M1018 572 H1050" class="line" marker-end="url(#a)"/>
+
+  <!-- 왼쪽 갈래: 예외 -->
+  <path d="M250 612 V700" class="lineR" marker-end="url(#aR)"/>
+  <path d="M451 612 V676 H250" class="lineR"/>
+  <text x="262" y="640" class="lblR">빈 질문, 잘못된 날짜,</text>
+  <text x="262" y="658" class="lblR">from &gt; to, 버그</text>
+  <rect x="24" y="704" width="470" height="168" rx="16" fill="#FFF7F2" stroke="#F6C9B0" stroke-width="1.5"/>
+  <text x="44" y="736" class="t">BitAnalyzerException(ErrorCode, 이유)</text>
+  <text x="44" y="760" class="s">→ GlobalExceptionHandler가 응답 모양 결정</text>
+  <rect x="44" y="776" width="60" height="26" rx="13" fill="#FFE4D6"/><text x="74" y="794" text-anchor="middle" class="lblR">400</text>
+  <rect x="110" y="776" width="60" height="26" rx="13" fill="#FFE4D6"/><text x="140" y="794" text-anchor="middle" class="lblR">404</text>
+  <rect x="176" y="776" width="60" height="26" rx="13" fill="#FFE4D6"/><text x="206" y="794" text-anchor="middle" class="lblR">405</text>
+  <rect x="242" y="776" width="60" height="26" rx="13" fill="#FFE4D6"/><text x="272" y="794" text-anchor="middle" class="lblR">415</text>
+  <rect x="308" y="776" width="60" height="26" rx="13" fill="#FFE4D6"/><text x="338" y="794" text-anchor="middle" class="lblR">500</text>
+  <text x="44" y="830" class="s">ErrorResponse {status, code, message, detail}</text>
+  <text x="44" y="852" class="s">500은 고정 문구만, 자세한 내용은 로그에만 · 429는 필터가 같은 모양으로</text>
+
+  <!-- 오른쪽 갈래: 서킷 -->
+  <path d="M697 624 V700" class="lineG" marker-end="url(#aG)"/>
+  <text x="707" y="648" class="lblG">연결 실패 · 시간 초과 · 5xx</text>
+  <text x="707" y="666" class="lblG">(4xx는 실패로 세지 않음)</text>
+  <rect x="530" y="704" width="746" height="168" rx="16" fill="#F4FBEA" stroke="#A8E063" stroke-width="1.5"/>
+  <text x="550" y="736" class="t">서킷 상태</text>
+  <rect x="550" y="752" width="96" height="30" rx="15" fill="#FFFFFF" stroke="#8CD43A"/><text x="598" y="772" text-anchor="middle" class="lblG">CLOSED</text>
+  <path d="M646 767 H684" class="lineG" marker-end="url(#aG)"/>
+  <text x="665" y="759" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:#3D7A12">50%↑</text>
+  <rect x="688" y="752" width="80" height="30" rx="15" fill="#C2410C"/><text x="728" y="772" text-anchor="middle" style="fill:#FFFFFF;font-size:12.5px;font-weight:800">OPEN</text>
+  <path d="M768 767 H806" class="lineG" marker-end="url(#aG)"/>
+  <text x="787" y="759" text-anchor="middle" style="font-size:10.5px;font-weight:700;fill:#3D7A12">30초</text>
+  <rect x="810" y="752" width="110" height="30" rx="15" fill="#FFFFFF" stroke="#8CD43A"/><text x="865" y="772" text-anchor="middle" class="lblG">HALF_OPEN</text>
+  <text x="932" y="772" class="s">→ 시험 2번 성공하면 CLOSED</text>
+  <text x="550" y="812" class="s">OPEN이면 FastAPI를 부르지 않고 CallNotPermittedException → Service가 바로 대체 응답</text>
+  <text x="550" y="834" class="s">Service가 실패를 직접 잡아 GlobalExceptionHandler까지 가지 않음</text>
+  <rect x="550" y="842" width="420" height="24" rx="12" fill="#DDF3C6"/>
+  <text x="760" y="859" text-anchor="middle" class="lblG">200 + UNAVAILABLE + "분석 서버가 잠시 쉬는 중이에요"</text>
+</svg>
