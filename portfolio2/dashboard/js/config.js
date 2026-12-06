@@ -5,7 +5,7 @@
  * 예) API_BASE: "https://bitanalyzer-api.onrender.com"
  */
 window.BITANALYZER_CONFIG = Object.freeze({
-  API_BASE: "http://localhost:8081",
+  API_BASE: "https://bitanalyzer-api.onrender.com",
 
   // 서버가 켜져 있는지 확인할 때 한 번에 기다리는 시간
   HEALTH_TIMEOUT_MS: 3000,
