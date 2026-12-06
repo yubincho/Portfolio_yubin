@@ -258,9 +258,29 @@
 
 ## 8. 배포 구조
 
-`TODO(일요일)`
+**수집은 로컬, 조회·AI 서버는 Render.** 빗썸 API 키는 등록한 IP에서만 동작하고, 키를 서버에 두지 않으려고 수집은 배포하지 않아요.
 
-계획: Render(Spring, FastAPI 무료 웹 서비스) + Neon(PostgreSQL 무료) + GitHub Pages(대시보드). **빗썸 수집은 배포하지 않고 로컬에서만** 해요. (빗썸 API 키는 등록한 IP에서만 동작하고, 키를 서버에 두지 않으려고)
+```
+[로컬]  빗썸 API ─▶ Spring(수집·손익 계산) ─▶ PostgreSQL ──migrate_to_neon.py──┐
+                                                    (주문 ID·원본 주문은 안 옮김) ▼
+[배포]  GitHub Pages ─▶ Render Spring (prod) ──읽기 전용 analyst, SSL──▶ Neon PostgreSQL
+        (대시보드)        │  사용량 제한 · CORS · health만 공개                ▲
+                          │ 내부 토큰                                          │ 읽기 전용
+                          ▼                                                    │
+                        Render FastAPI ──▶ Gemini / LangSmith(추적)  ──────────┘
+                          (토큰 없으면 401, /health만 열림)
+```
+
+| 주제 | 어떻게 |
+|---|---|
+| DB | Neon에는 계산 결과 표만 (`trade_sell`·`trade_cycle`·마켓 이름·제외된 매도 시각). 배포 서버는 SELECT만 되는 `analyst`로 접속 |
+| 같은 쿼리, 다른 DB | `market_list`·`excluded_sell`은 로컬에서는 뷰(원본 주문 표로 계산), Neon에서는 옮겨 둔 표 → 코드는 하나 |
+| Spring | Docker(`-Xmx300m`), `prod` 프로필: 수집 끔, 빗썸 키 없음, 설정 값은 모두 Render 환경 변수 |
+| 사용량 제한 | `/api/agent/ask`, `/api/review`: IP당 1분 3번·하루 20번, 서버 전체 하루 200번. 넘으면 429 + `Retry-After` |
+| FastAPI 보호 | 공개 주소가 생기므로 `X-Internal-Token`이 맞을 때만 응답 (`/health` 제외) |
+| 무료 서버 잠 | 대시보드를 열면 `/actuator/health`로 Spring을 깨우고(최대 2분, 안내 문구), Spring이 FastAPI도 깨워요. 못 깨우면 예시 모드. 주기적 ping은 안 해요 |
+
+배포 순서와 환경 변수 이름: [deploy/DEPLOY.md](deploy/DEPLOY.md)
 
 <br>
 
@@ -270,7 +290,7 @@
 |---|---|---|
 | 고객별 데이터 분리 | 고객이 한 명이라 통계 쿼리에 user_id 조건이 없음 | 모든 테이블에 user_id, 쿼리 조건에 `CurrentUserProvider` 값. 가능하면 DB 행 단위 보안(RLS)까지 |
 | 빗썸 키 보관 | 내 키를 로컬 설정 파일에 둠 | 고객 키는 **암호화해서 저장**(KMS 등), 조회 권한만 받기, 화면·로그에 절대 노출 안 함 |
-| 사용량 제한 | 일요일에 IP당·서버 전체 제한 추가 예정 | 고객별 하루 질문 수, 요금제별 한도, 한도 초과는 429 |
+| 사용량 제한 | IP당(1분 3번, 하루 20번) + 서버 전체(하루 200번), 서버 메모리에 기억. IP는 꾸밀 수 있어 서버 전체 한도가 마지막 안전장치 | 로그인한 고객별 하루 질문 수, 요금제별 한도, 서버가 여러 대면 Redis 같은 공유 저장소 |
 | 규칙 지킴이 | 문형 규칙(guard) + 답 검증(verify)으로 투자 권유 차단 | 규칙을 한 곳에 모아 버전 관리, 거절 사례를 모아 평가 세트로 정기 점검, 금융 규제 검토 |
 | 모델과 장애 | Gemini 무료 + 모델 전환 + 서킷 브레이커 | **유료 모델**(사용량 보장) + 서킷 브레이커 유지. 장애 알림, 서버 여러 대면 서킷·건너뛰기 상태를 공유 저장소로 |
 | FastAPI 보호 | 지금 배포(Render 무료)에서는 FastAPI에도 공개 주소가 생겨서 **내부 토큰**으로 막음 | **비공개 네트워크**에 두고 Spring만 접근하게 |
@@ -283,7 +303,7 @@
 자세한 규칙은 [SECURITY_GUIDE.md](SECURITY_GUIDE.md)를 따라요. 요약:
 
 - **비밀은 코드 밖에**: 키·비밀번호는 `.env`, `application.yml`에만 (둘 다 Git에 올리지 않음). 저장소에는 값이 빈 예시 파일만.
-- **최소 권한**: 빗썸 키는 조회만, Python DB 계정은 SELECT만, Actuator는 `health`와 `circuitbreakers`만 공개.
+- **최소 권한**: 빗썸 키는 조회만, Python DB 계정은 SELECT만, Actuator는 로컬에서 `health`와 `circuitbreakers`, 배포에서는 `health`(상태만)만 공개.
 - **user_id는 서버가 정함**: 클라이언트가 보낸 user_id 헤더는 믿지 않고, LLM은 user_id를 볼 수도 바꿀 수도 없음.
 - **에러 응답에 내부 정보 없음**: 500은 고정 문구만, 자세한 건 로그에만.
 - **CORS**: `http://localhost:*`와 GitHub Pages 주소만 허용, `*` 금지.

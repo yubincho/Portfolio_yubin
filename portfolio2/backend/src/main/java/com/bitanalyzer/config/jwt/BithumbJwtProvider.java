@@ -17,10 +17,11 @@ import java.util.UUID;
 @Component
 public class BithumbJwtProvider {
 
-    @Value("${bithumb.access-key}")
+    // 배포(prod)에는 빗썸 키를 넣지 않아서 기본값은 빈 값 (prod에서는 빗썸을 부르는 코드가 돌지 않아요)
+    @Value("${bithumb.access-key:}")
     private String accessKey;
 
-    @Value("${bithumb.secret-key}")
+    @Value("${bithumb.secret-key:}")
     private String secretKey;
 
     /** 웹소켓용 */

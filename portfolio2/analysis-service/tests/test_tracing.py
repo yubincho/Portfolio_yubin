@@ -2,7 +2,7 @@
 
 import logging
 
-from app.core.tracing import log_tracing_status, tracing_enabled, tracing_warnings
+from app.core.tracing import apply_tracing_settings, log_tracing_status, tracing_enabled, tracing_warnings
 
 FAKE_SERVICE_KEY = "lsv2_sk_fake0000000000000000000000000000000000_abcd"
 FAKE_PERSONAL_KEY = "lsv2_pt_fake0000000000000000000000000000000000_abcd"
@@ -45,4 +45,40 @@ def test_log_never_contains_key(caplog):
                         "LANGSMITH_PROJECT": "demo"})
     assert "LANGSMITH_WORKSPACE_ID" in caplog.text
     assert "프로젝트 demo" in caplog.text
+    assert "fake0000" not in caplog.text
+
+
+def test_missing_key_turns_off_only_tracing():
+    env = {"LANGSMITH_TRACING": "true", "LANGCHAIN_TRACING_V2": "true"}
+    problems = apply_tracing_settings(env)
+    assert len(problems) == 1
+    assert env["LANGSMITH_TRACING"] == "false" and env["LANGCHAIN_TRACING_V2"] == "false"
+    assert not tracing_enabled(env)
+
+
+def test_service_key_without_workspace_turns_off_tracing():
+    env = {"LANGSMITH_TRACING": "true", "LANGSMITH_API_KEY": FAKE_SERVICE_KEY}
+    assert apply_tracing_settings(env)
+    assert not tracing_enabled(env)
+    assert env["LANGSMITH_API_KEY"] == FAKE_SERVICE_KEY   # 키는 건드리지 않아요
+
+
+def test_good_settings_are_left_alone():
+    env = {"LANGSMITH_TRACING": "true", "LANGSMITH_API_KEY": FAKE_SERVICE_KEY, "LANGSMITH_WORKSPACE_ID": "ws-1"}
+    assert apply_tracing_settings(env) == []
+    assert tracing_enabled(env)
+
+
+def test_tracing_off_and_no_key_is_fine():
+    env = {}
+    assert apply_tracing_settings(env) == []
+    assert env == {}
+
+
+def test_disabled_reasons_are_logged_without_key(caplog):
+    caplog.set_level(logging.INFO)
+    env = {"LANGSMITH_TRACING": "true", "LANGSMITH_API_KEY": FAKE_SERVICE_KEY}
+    reasons = apply_tracing_settings(env)
+    log_tracing_status(env, disabled_reasons=reasons)
+    assert "추적만 껐어요" in caplog.text
     assert "fake0000" not in caplog.text

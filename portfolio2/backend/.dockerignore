@@ -1,0 +1,14 @@
+# 이미지에 넣지 않을 것 (빌드 결과물, IDE 파일, 비밀 설정)
+build/
+out/
+.gradle/
+.idea/
+*.iml
+*.log
+HELP.md
+# 로컬 설정(빗썸 키·DB 비밀번호·내부 토큰이 들어 있어요). 배포는 application-prod.yml만 써요
+src/main/resources/application.yml
+src/main/resources/application-dev.yml
+src/main/resources/application-local.yml
+*.env
+.env

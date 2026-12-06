@@ -51,6 +51,9 @@ application.yml
 application-*.yml
 application.properties
 application-*.properties
+# 예외: 배포(prod) 설정은 Render가 git에서 빌드해서 올려야 해요.
+# 이 파일에는 값 없이 환경 변수 이름(${DB_URL} 등)만 써요. 비밀 값을 적으면 안 돼요.
+!backend/src/main/resources/application-prod.yml
 
 backend/.gradle/
 backend/build/

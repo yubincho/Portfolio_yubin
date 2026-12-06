@@ -1,6 +1,7 @@
 package com.bitanalyzer.config.analysis;
 
 
+import com.bitanalyzer.config.security.RequestUserResolver;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,9 @@ import java.time.Duration;
  * 읽기 대기 시간이 긴 이유:
  *   Python은 Gemini 모델 하나당 최대 30초를 기다리고, 실패하면 다음 모델로 넘어간다.
  *   기본 모델이 3개라 최악이면 90초 넘게 걸릴 수 있어서, 그보다 조금 길게 기다린다.
+ *
+ * 내부 토큰: FastAPI는 X-Internal-Token이 맞는 요청만 받아요 (/health 빼고 401).
+ *   그래서 모든 호출에 agent.internal-token 값을 헤더로 붙여요. 값은 로그에 남기지 않아요.
  */
 @Configuration
 public class AnalysisClientConfig {
@@ -39,15 +43,19 @@ public class AnalysisClientConfig {
             RestClient.Builder builder,   // Spring Boot가 만든 빌더: Boot의 ObjectMapper 설정이 적용됨
             @Value("${analysis.base-url:http://localhost:8000}") String baseUrl,
             @Value("${analysis.connect-timeout:3s}") Duration connectTimeout,
-            @Value("${analysis.read-timeout:100s}") Duration readTimeout) {
+            @Value("${analysis.read-timeout:100s}") Duration readTimeout,
+            @Value("${agent.internal-token:}") String internalToken) {
 
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(connectTimeout);
         requestFactory.setReadTimeout(readTimeout);
 
-        return builder
+        RestClient.Builder configured = builder
                 .baseUrl(baseUrl)
-                .requestFactory(requestFactory)
-                .build();
+                .requestFactory(requestFactory);
+        if (!internalToken.isBlank()) {
+            configured.defaultHeader(RequestUserResolver.TOKEN_HEADER, internalToken.strip());
+        }
+        return configured.build();
     }
 }

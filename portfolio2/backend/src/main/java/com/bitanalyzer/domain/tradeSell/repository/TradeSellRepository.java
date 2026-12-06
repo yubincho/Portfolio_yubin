@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 /**
@@ -34,13 +36,18 @@ public interface TradeSellRepository extends JpaRepository<TradeSell, Long> {
     /**
      * 손익 계산에서 빠진 매도의 가장 최근 시각: 체결된 매도 주문인데 trade_sell에 줄이 없는 것.
      * 보유 수량 없이 판 기록(밖에서 입금한 코인)이라 원가를 몰라 계산기가 건너뛴 매도예요 (설계 결정 4번).
+     *
+     * excluded_sell은 로컬에서는 뷰(LocalViewInitializer가 bithumb_order로 계산),
+     * 배포 DB(Neon)에서는 옮기기 스크립트가 시각만 넣은 표예요. 그래서 원본 주문 표 없이도 같은 쿼리로 읽어요.
      */
-    @Query("""
-            SELECT MAX(o.orderedAt) FROM BithumbOrder o
-            WHERE o.side = 'ask' AND o.executedVolume > 0 AND o.orderedAt < :end
-              AND NOT EXISTS (SELECT s.id FROM TradeSell s WHERE s.sellOrderUuid = o.orderUuid)
-            """)
-    OffsetDateTime findLastExcludedSellAtBefore(@Param("end") OffsetDateTime end);
+    default OffsetDateTime findLastExcludedSellAtBefore(OffsetDateTime end) {
+        Instant soldAt = findLastExcludedSellInstantBefore(end);
+        return soldAt == null ? null : soldAt.atOffset(ZoneOffset.UTC);
+    }
+
+    /** native 쿼리는 timestamptz를 Instant로 돌려줘요 (OffsetDateTime으로 받으면 ClassCastException) */
+    @Query(value = "SELECT MAX(sold_at) FROM excluded_sell WHERE sold_at < :end", nativeQuery = true)
+    Instant findLastExcludedSellInstantBefore(@Param("end") OffsetDateTime end);
 
     /** 기간 안의 매도를 최근 순으로 (start 포함, end 미포함) */
     List<TradeSell> findBySoldAtGreaterThanEqualAndSoldAtLessThanOrderBySoldAtDesc(

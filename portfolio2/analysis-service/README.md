@@ -22,6 +22,12 @@ uv run python -m scripts.boundary_check --set coin  # 코인 질문 2개 × 5번
 
 `.env` (커밋 금지): `.env.example`을 복사해서 채워요. DB 접속 정보, `GEMINI_API_KEY`, `GEMINI_MODELS`, `REVIEW_PROMPT_VERSION`(기본 `review_v2`), `AGENT_PLAN_PROMPT_VERSION`(기본 `agent_plan_v2`), `SPRING_BASE_URL`, `INTERNAL_API_TOKEN`
 
+### 배포 (Render)
+
+- Build: `pip install uv && uv sync --frozen --no-dev`, Start: `uv run --no-dev uvicorn app.main:app --host 0.0.0.0 --port $PORT`, Health Check: `/health`
+- 모든 요청은 `X-Internal-Token`이 `INTERNAL_API_TOKEN`과 같아야 해요 (`/health`만 예외, 토큰 미설정이면 모두 401)
+- DB는 Neon `analyst` + `DB_SSLMODE=require`. 환경 변수 목록: [../deploy/DEPLOY.md](../deploy/DEPLOY.md)
+
 ## 매매 일지 Q&A 에이전트 (`POST /agent/ask`)
 
 고객이 "최근 3개월 코인별 손익은?"처럼 물으면, Spring 통계 API를 도구로 불러 숫자 근거가 있는 답을 줘요.

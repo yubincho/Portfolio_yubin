@@ -28,6 +28,8 @@ public enum ErrorCode {
             "지원하지 않는 요청 형식이에요. Content-Type: application/json으로 보내 주세요."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 내부 오류가 발생했습니다."),
     UNAUTHORIZED_ACCESS(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
+    // 사용량 제한 (AI를 부르는 주소: 질문·리뷰). 자세한 이유(1분/하루/서버 전체)는 detail에
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
 
     ;
 

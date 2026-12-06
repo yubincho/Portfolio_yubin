@@ -7,6 +7,7 @@ import com.bitanalyzer.service.TradePnlService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 
@@ -19,9 +20,13 @@ import org.springframework.stereotype.Component;
  * 1, 2가 실패해도 이미 저장된 데이터로 3은 할 수 있어요.
  *
  * ※ BithumbOrderCheckRunner(확인용) - 삭제해도 됨
+ *
+ * prod(배포)에서는 돌지 않아요: 빗썸 수집은 로컬에서만 하고(빗썸 키는 등록된 IP에서만 동작),
+ * 배포 서버는 Neon에 옮긴 계산 결과를 읽기만 해요 (읽기 전용 계정이라 다시 계산할 수도 없어요).
  */
 @Slf4j
 @Component
+@Profile("!prod")
 @RequiredArgsConstructor
 public class BithumbOrderSyncRunner implements CommandLineRunner {
 

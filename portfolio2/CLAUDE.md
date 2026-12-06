@@ -52,11 +52,12 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
   - `AverageCostCalculatorTest` (8개)
   - `ReviewServiceTest` (6개, 가짜 서버로 FastAPI 응답 흉내)
   - `AgentServiceTest` (7개, 거절 이유·걸린 시간 포함), `RequestUserResolverTest` (6개, 내부 토큰이 맞을 때만 X-User-Id 인정)
+  - `RequestRateLimiterTest` (8개, 1분 3번·하루 20번·서버 전체 200번·한국 자정 초기화·막힌 요청은 안 셈), `RateLimitFilterTest` (5개, 429 + ErrorResponse + Retry-After, AI 주소만, X-Forwarded-For 첫 값), `AnalysisWakeUpTest` (3개, 5분에 한 번)
   - `AnalysisCircuitBreakerTest` (5개, CLOSED → OPEN → HALF_OPEN → CLOSED, 4xx는 실패로 안 셈)
   - `CorsConfigTest` (4개, localhost·GitHub Pages만 허용, `*` 금지)
   - `StatsServiceTest` (6개, 요약의 `lastSoldDate`·`lastExcludedSellDate`를 한국 시간으로, 보유 기간별 칸 이름·매도 기준 승률·합 = 요약 손익)
   - `GlobalExceptionHandlerTest` (14개, 400/404/405/415/원래 상태 코드/500, 500 응답에 내부 정보 없음)
-- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 224개)
+- Python 테스트: `analysis-service` 폴더에서 `uv run pytest` (DB·Gemini·Spring 없이 실행, 256개)
 - 대시보드 테스트: `dashboard` 폴더에서 `node --test tests/format.test.js tests/totals.test.js` (숫자 표시·도넛 조각·코인 색 16개 + data.json 두 기간의 "모든 차트 손익 합 = 총손익"·판 금액 4개. data.json을 다시 만든 뒤에 돌려요)
 - 에이전트 질문 (Spring·FastAPI 켠 상태): `POST http://localhost:8081/api/agent/ask` {"question": "..."}
 
@@ -87,7 +88,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 6. ML은 이 프로젝트에서 하지 않아요 (데이터 100여 건으로 너무 적음, 가짜 데이터 금지). 다른 프로젝트에서 검토 예정.
 7. LLM: Gemini 무료. 모델 목록은 `.env`의 `GEMINI_MODELS`(쉼표 구분)에서 앞부터 시도, 404/429/500/503/504/시간 초과면 다음 모델로. 모델당 30초 제한.
 8. LLM 응답은 Pydantic(`TradeReview`)으로 모양 고정. 프롬프트는 `app/prompts/review_vN.md`로 버전 관리(`REVIEW_PROMPT_VERSION`).
-9. 배포: 서버는 로컬에서만 돌리고, 대시보드는 정적 HTML + data.json → GitHub Pages (빗썸 IP 제한·DB 배포 문제를 피하고, 개인 금액 정보도 조절 가능).
+9. 배포(2026-12-06 변경): **수집은 로컬, 조회·AI 서버는 Render** (Spring·FastAPI 무료 웹 서비스) + Neon(PostgreSQL, 계산 결과 표만) + 대시보드는 GitHub Pages. 빗썸 키·수집은 배포하지 않아요(빗썸 IP 제한). 순서·환경 변수는 `deploy/DEPLOY.md`.
+   - `market_list`·`excluded_sell`: 로컬은 뷰(`LocalViewInitializer`, prod 아닐 때 켜질 때 만듦), Neon은 `scripts/migrate_to_neon.py`가 넣은 표. 코드(coins.py, `TradeSellRepository`)는 이 이름만 읽어요.
+   - prod 프로필(`application-prod.yml`, git에 올라감, 값은 `${환경 변수}`만): 수집 끔, 읽기 전용 DB, health만 공개, 사용량 제한·FastAPI 깨우기 켬.
    - 대시보드에는 실제 금액을 공개해요(2026-12-04 결정). 주문 ID·키·계좌 정보는 넣지 않아요. 자세한 건 SECURITY_GUIDE.md 3번.
 10. 화면은 Streamlit 대신 HTML + CSS(Tailwind) + 차트 라이브러리로 직접 만들기.
 11. Spring → FastAPI 호출은 Feign 대신 RestClient (기존 `BithumbRestClient`와 방식 통일, `@EnableFeignClients` 불필요).
@@ -214,6 +217,9 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)
+   - ✅ 코드 준비 (12-06, 커밋만): Dockerfile·prod 프로필·사용량 제한·FastAPI 토큰 검사·옮기기 스크립트·서버 깨우기(Spring `AnalysisWakeUp` + 대시보드 최대 2분)·LangSmith 값 없으면 추적만 끔.
+     로컬 확인: prod 이미지(310MB 메모리)로 health 상태만, 통계 같은 숫자, 4번째 질문 429(CORS 헤더 있음), 다른 Origin 403, FastAPI 토큰 없이 401, `migrate_to_neon --dry-run`.
+     남은 일(사용자): Neon·Render 만들기, 환경 변수, `config.js` API_BASE, 배포 뒤 확인 (`deploy/DEPLOY.md`)
    Render(Spring, FastAPI 무료 웹 서비스) + Neon(PostgreSQL 무료) + GitHub Pages(대시보드). 빗썸 수집은 배포하지 않고 로컬에서만.
    0) 설계 결정 9번(서버는 로컬에서만)을 '수집은 로컬, 조회·AI 서버는 Render'로 바꾸기
    1) DB (Neon)

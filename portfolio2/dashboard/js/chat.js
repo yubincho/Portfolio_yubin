@@ -18,13 +18,14 @@
 
   const MSG = {
     connecting: "서버에 연결하는 중이에요…",
+    waking: "서버를 깨우는 중이에요 (최대 1~2분)",
     live: "AI가 실제 매매 기록을 조회해서 답해요.",
     example: "예시 답변이에요 (서버가 꺼져 있어요)",
     thinking: "분석 중이에요…",
     slow: "90초가 넘었어요. 서버가 바빠서 오래 걸리고 있어요. 조금만 더 기다려 주세요.",
     timeout: "답을 기다리다 시간이 넘었어요. 잠시 후 다시 시도해 주세요.",
     unavailable: "지금은 AI가 답할 수 없어요",
-    rateLimited: "오늘 질문 한도를 다 썼어요",
+    rateLimited: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
     unknownError: "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
     lostConnection: "서버에 연결할 수 없어서 예시 모드로 바꿨어요.",
     noExamples: "예시 답변을 불러오지 못했어요.",
@@ -66,7 +67,7 @@
 
   async function connect() {
     setMode("connecting");
-    const ok = await isServerUp();
+    const ok = (await isServerUp(CONFIG.HEALTH_TIMEOUT_MS)) || (await wakeServer());
     if (ok) {
       setMode("live");
     } else {
@@ -74,9 +75,37 @@
     }
   }
 
-  async function isServerUp() {
+  // 잠든 배포 서버를 깨워요: 정해진 시간(WAKE_TOTAL_MS) 안에서만 다시 물어봐요.
+  // 깨면 Spring이 잠든 FastAPI도 같이 깨워요 (AnalysisWakeUp). 로컬 주소는 꺼진 것이라 기다리지 않아요.
+  async function wakeServer() {
+    if (isLocalApi()) return false;
+    setMode("waking");
+    const deadline = Date.now() + CONFIG.WAKE_TOTAL_MS;
+    while (Date.now() < deadline) {
+      const left = deadline - Date.now();
+      if (await isServerUp(Math.min(CONFIG.WAKE_ATTEMPT_TIMEOUT_MS, left))) return true;
+      const pause = Math.min(CONFIG.WAKE_RETRY_DELAY_MS, deadline - Date.now());
+      if (pause > 0) await sleep(pause);
+    }
+    return false;
+  }
+
+  function isLocalApi() {
+    try {
+      const host = new URL(CONFIG.API_BASE).hostname;
+      return host === "localhost" || host === "127.0.0.1";
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function isServerUp(timeoutMs) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), CONFIG.HEALTH_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetch(`${CONFIG.API_BASE}/actuator/health`, { signal: controller.signal });
       return res.ok;
@@ -108,9 +137,9 @@
 
   function setMode(next) {
     mode = next;
-    const text = { connecting: MSG.connecting, live: MSG.live, example: MSG.example }[next];
+    const text = { connecting: MSG.connecting, waking: MSG.waking, live: MSG.live, example: MSG.example }[next];
     el.status.textContent = text;
-    el.statusDot.dataset.mode = next;
+    el.statusDot.dataset.mode = next === "waking" ? "connecting" : next;
     el.retry.hidden = next !== "example";
 
     const canType = next === "live";
@@ -159,11 +188,12 @@
   }
 
   async function showResponse(res) {
+    const body = await readJson(res);
     if (res.status === 429) {
-      addSystem(MSG.rateLimited, "warn");
+      // 사용량 제한: detail에 어느 한도인지(1분 3번, 하루 20번, 서버 전체) 적혀 와요
+      addSystem((body && body.message) || MSG.rateLimited, "warn", body && body.detail);
       return;
     }
-    const body = await readJson(res);
     if (!res.ok) {
       // 4xx/5xx는 ErrorResponse {status, code, message, detail}
       addSystem((body && body.message) || MSG.unknownError, "error", body && body.detail);

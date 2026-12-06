@@ -2,7 +2,9 @@
 코인 이름 찾기 (질문·답에서 "비트코인", "BTC", "KRW-BTC" 같은 이름을 찾아 코인 코드로 바꿔요)
 
 코인 목록은 하드코딩하지 않아요.
-  - 내가 거래한 코인: DB bithumb_order의 마켓 목록 (analyst 계정, SELECT만)
+  - 내가 거래한 코인: DB market_list의 마켓 이름 (analyst 계정, SELECT만)
+    market_list는 마켓 이름만 담아요 (주문 ID·금액 없음). 로컬 DB에서는 bithumb_order로 계산하는 뷰
+    (Spring LocalViewInitializer가 만듦), 배포 DB(Neon)에서는 옮기기 스크립트가 채운 표예요.
   - 한글·영어 이름과 거래 안 한 코인: 빗썸 공개 API /v1/market/all (키 없이 부르는 공개 API, 3초 타임아웃)
     DB에는 "비트코인" 같은 한글 이름이 없어서 여기서 가져와요. 실패하면 코드(BTC, KRW-BTC)로만 찾아요.
   - 한 번 받으면 1시간 동안 다시 쓰고, 실패하면 5분 뒤에 다시 시도해요.
@@ -90,7 +92,7 @@ def build_catalog(markets: list[str], market_list: list[dict]) -> CoinCatalog:
 def load_db_markets() -> list[str]:
     from app.core.database import get_connection   # 테스트에서 DB 없이 이 모듈을 쓰려고 여기서 불러요
     with get_connection() as conn, conn.cursor() as cur:
-        cur.execute("SELECT DISTINCT market FROM bithumb_order")
+        cur.execute("SELECT market FROM market_list")
         return [row[0] for row in cur.fetchall()]
 
 

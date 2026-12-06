@@ -5,12 +5,19 @@ from dotenv import load_dotenv
 
 load_dotenv()  # .env 파일 로드
 
+# LangSmith 설정에 문제가 있으면(키 없음 등) 추적만 꺼요. langsmith가 환경 변수를 읽기 전에 해야 해서 여기서 해요
+from app.core.tracing import apply_tracing_settings  # noqa: E402
+
+TRACING_PROBLEMS = apply_tracing_settings()
+
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
     "port": os.getenv("DB_PORT", "5432"),
     "dbname": os.getenv("DB_NAME"),
     "user": os.getenv("DB_USER"),
     "password": os.getenv("DB_PASSWORD"),
+    # 배포 DB(Neon)는 암호화 연결만 받아서 DB_SSLMODE=require. 비우면 psycopg2 기본값(prefer)
+    "sslmode": os.getenv("DB_SSLMODE") or None,
 }
 
 # Gemini (Google AI Studio에서 발급한 키)

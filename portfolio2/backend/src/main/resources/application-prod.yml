@@ -1,0 +1,115 @@
+# ==================== 배포(prod) 설정: Render ====================
+# 켜는 법: 환경 변수 SPRING_PROFILES_ACTIVE=prod (Dockerfile에 들어 있어요)
+#
+# ※ 이 파일은 git에 올라가요 (.gitignore 예외). 비밀 값을 절대 적지 마세요.
+#   값은 모두 ${환경 변수 이름}으로 Render 환경 변수에서 읽어요.
+#   application.yml(로컬용, 비밀 값 있음)은 git에 없어서 배포 이미지에 들어가지 않아요.
+#   그래서 배포에 필요한 설정은 이 파일에 다 있어야 해요.
+#
+# 필수 환경 변수 (없으면 서버가 켜지지 않아요 = 설정을 잊은 채로 돌지 않게)
+#   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD   Neon 읽기 전용 계정(analyst)
+#   ANALYSIS_BASE_URL                       FastAPI 주소 (https://<이름>.onrender.com)
+#   INTERNAL_API_TOKEN                      FastAPI와 같은 값
+# 선택 환경 변수
+#   DB_PORT (5432), CORS_ALLOWED_ORIGINS, PORT (Render가 넣어 줘요)
+
+spring:
+  application:
+    name: bitanalyzer
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    # Neon은 암호화 연결만 받아요 (sslmode=require)
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME}?sslmode=require
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 3          # 무료 DB·서버라 연결은 조금만
+      minimum-idle: 0               # 한가할 때는 연결을 붙잡지 않아요 (Neon이 쉬러 갈 수 있게)
+      connection-timeout: 20000     # Neon이 쉬다가 깨어나는 시간까지 기다려요 (20초)
+      read-only: true               # 읽기만 해요
+
+  jpa:
+    open-in-view: false
+    show-sql: false
+    hibernate:
+      # 읽기 전용 계정이라 표를 만들거나 바꾸지 않아요. 표는 옮기기 스크립트(migrate_to_neon.py)가 만들어요.
+      # (validate도 쓰지 않아요: Neon에는 옮기지 않은 표(bithumb_order 등)가 없어서 서버가 안 켜져요)
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  sql:
+    init:
+      mode: never
+
+  thymeleaf:
+    cache: true
+    check-template-location: false
+
+server:
+  port: ${PORT:8081}                # Render가 PORT를 정해 줘요
+  compression:
+    enabled: true
+
+# analysis-service(FastAPI) 연결
+analysis:
+  base-url: ${ANALYSIS_BASE_URL}
+  connect-timeout: 10s
+  read-timeout: 100s                # Gemini 모델 3개 x 30초 + 여유
+
+agent:
+  default-user-id: owner
+  internal-token: ${INTERNAL_API_TOKEN}
+
+app:
+  cors:
+    # GitHub Pages 대시보드와 로컬 개발만 ("*" 금지)
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:https://yubincho.github.io,http://localhost:[*]}
+  # AI를 부르는 주소(/api/agent/ask, /api/review) 사용량 제한
+  rate-limit:
+    enabled: true
+    per-ip-per-minute: 3
+    per-ip-per-day: 20
+    global-per-day: 200
+    client-ip-header: X-Forwarded-For   # Render 앞단 프록시가 넣어 주는 실제 접속 IP (첫 번째 값)
+  # 대시보드가 /actuator/health를 부르면 잠든 FastAPI도 같이 깨워요 (5분에 한 번까지)
+  analysis-wake-up:
+    enabled: true
+
+# 서킷 브레이커 (application.yml과 같은 값. 리뷰·에이전트가 같은 서킷을 써요)
+resilience4j:
+  circuitbreaker:
+    instances:
+      analysisService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        automatic-transition-from-open-to-half-open-enabled: true
+        permitted-number-of-calls-in-half-open-state: 2
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException
+        register-health-indicator: false
+        allow-health-indicator-to-fail: false
+
+# Actuator: 배포에서는 health만, 상태(UP/DOWN)만 보여 줘요 (DB·서킷 같은 내부 정보는 안 보임)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    circuitbreakers:
+      enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.bitanalyzer: INFO
+    org.hibernate.SQL: WARN
