@@ -263,13 +263,24 @@
 ```
 [로컬]  빗썸 API ─▶ Spring(수집·손익 계산) ─▶ PostgreSQL ──migrate_to_neon.py──┐
                                                     (주문 ID·원본 주문은 안 옮김) ▼
-[배포]  GitHub Pages ─▶ Render Spring (prod) ──읽기 전용 analyst, SSL──▶ Neon PostgreSQL
-        (대시보드)        │  사용량 제한 · CORS · health만 공개                ▲
-                          │ 내부 토큰                                          │ 읽기 전용
-                          ▼                                                    │
-                        Render FastAPI ──▶ Gemini / LangSmith(추적)  ──────────┘
+[배포]  GitHub Pages ─▶ Render Spring (싱가포르) ──읽기 전용 analyst, SSL──▶ Neon PostgreSQL (싱가포르)
+        (대시보드)        │  사용량 제한 · CORS · health만 공개                      ▲
+                          │ 내부 토큰                                                │ 읽기 전용 (/review)
+                          ▼                                                          │
+                        Render FastAPI (Oregon) ──▶ Gemini / LangSmith(추적)  ───────┘
                           (토큰 없으면 401, /health만 열림)
 ```
+
+| 서비스 | 지역 | 이유 |
+|---|---|---|
+| Spring (Render 무료, Docker) | 싱가포르 | 한국 사용자와 가깝고, 통계 쿼리를 보내는 Neon과 같은 지역 |
+| Neon PostgreSQL (무료) | 싱가포르 | Spring과 같은 지역 (통계 API가 가장 자주 DB를 읽어요) |
+| FastAPI (Render 무료, Python) | **Oregon (미국)** | Gemini API가 Render 싱가포르 서버의 IP를 `User location is not supported`로 거절해서 옮김 |
+| 대시보드 | GitHub Pages | 정적 파일만 (`index.html`·`css`·`js`·`data`) |
+
+지역이 나뉘어서 생기는 비용: 에이전트 질문 하나가 Spring(싱가포르) → FastAPI(Oregon) → 도구 호출마다 Spring(싱가포르)으로 태평양을 오가요.
+도구는 질문당 최대 3번이라 몇 백 ms 정도 늘지만, LLM 응답 시간(수 초)에 비하면 작아서 받아들였어요.
+리뷰(`/review`)는 FastAPI가 Neon을 직접 읽어서 DB 왕복도 태평양을 건너요 (쿼리가 몇 개뿐이라 영향 작음).
 
 | 주제 | 어떻게 |
 |---|---|

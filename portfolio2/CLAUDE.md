@@ -91,6 +91,8 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
 9. 배포(2026-12-06 변경): **수집은 로컬, 조회·AI 서버는 Render** (Spring·FastAPI 무료 웹 서비스) + Neon(PostgreSQL, 계산 결과 표만) + 대시보드는 GitHub Pages. 빗썸 키·수집은 배포하지 않아요(빗썸 IP 제한). 순서·환경 변수는 `deploy/DEPLOY.md`.
    - `market_list`·`excluded_sell`: 로컬은 뷰(`LocalViewInitializer`, prod 아닐 때 켜질 때 만듦), Neon은 `scripts/migrate_to_neon.py`가 넣은 표. 코드(coins.py, `TradeSellRepository`)는 이 이름만 읽어요.
    - prod 프로필(`application-prod.yml`, git에 올라감, 값은 `${환경 변수}`만): 수집 끔, 읽기 전용 DB, health만 공개, 사용량 제한·FastAPI 깨우기 켬.
+   - 지역(12-06 배포 완료): Spring·Neon은 싱가포르, **FastAPI는 Oregon** (Gemini가 Render 싱가포르 IP를 "User location is not supported"로 거절). FastAPI 지역을 바꾸기 전에 Gemini 지원 지역인지 먼저 확인.
+   - 주소: Spring `https://bitanalyzer-api.onrender.com`, FastAPI `https://bitanalyzer-ai.onrender.com`, 대시보드 `https://yubincho.github.io/Portfolio_yubin/`
    - 대시보드에는 실제 금액을 공개해요(2026-12-04 결정). 주문 ID·키·계좌 정보는 넣지 않아요. 자세한 건 SECURITY_GUIDE.md 3번.
 10. 화면은 Streamlit 대신 HTML + CSS(Tailwind) + 차트 라이브러리로 직접 만들기.
 11. Spring → FastAPI 호출은 Feign 대신 RestClient (기존 `BithumbRestClient`와 방식 통일, `@EnableFeignClients` 불필요).
@@ -216,13 +218,13 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
      색·그림자는 전부 `css/variables.css` 변수 (dashboard.css·chat.css에 색 값 직접 쓰지 않기). 시안 미리보기 파일은 `dashboard/preview/`(커밋 안 함)
      - (12-06 세부) 회색 글자는 모두 `--muted-weight`(600)로 굵게, 매도 횟수·평균 보유 기간 아이콘은 숫자 줄 오른쪽 + 강조 연두(모든 폭), 제목 아래 설명 한 줄(`.overview-desc`). 승률 고리는 모든 폭에서 오른쪽 세로 가운데에 띄움(크기 `--ring`: 92px, 1400px 이하 72px, 휴대폰 76px), 숫자 줄만 고리 자리를 비우고 회색 설명은 한 줄(nowrap). AI 리뷰는 접힌 채 시작(칸마다 첫 항목) + 펼치기 버튼 1개로 세 칸 모두(`review-open`, 기간을 바꿔도 유지). 펼치면 넓은 화면에서 거래 비중 카드가 도넛 위·범례 아래 세로 배치
      - 카드 제목은 모두 `--title-font` · `--title-size` · `--title-weight: 800` (이 PC의 Pretendard는 700이 SemiBold로 그려짐)
-     - 안 쓰게 된 파일(지울지 사용자가 정함): `dashboard/header-wave.svg`, `kpi-wave.svg`, `review-robot.png`, `bitAnalyzer_logo.jpg`(로고는 SVG 막대로), `js/node-background.js`(노드 배경 뺌). `docs/chat.png`는 예전 어두운 채팅창 캡처
+     - 안 쓰게 된 파일(지울지 사용자가 정함): `dashboard/header-wave.svg`, `kpi-wave.svg`, `review-robot.png`, `bitAnalyzer_logo.jpg`(로고는 SVG 막대로), `js/node-background.js`는 12-06에 지움. `docs/chat.png`는 예전 어두운 채팅창 캡처
 6. README (고객용 설계 문서 포함: 구조 그림, 에이전트 흐름, 보안, 고객별 하루 질문 수 제한, 주간 리포트 예약 설계, 한계: 입금 코인 원가, 빗썸 앱과의 차이)
    - 뼈대는 토요일에 먼저 씀. LangSmith·주간 리포트·배포 구조는 TODO
 7. 배포 (사용자 지시 원문 요약, 일요일에 실행)
    - ✅ 코드 준비 (12-06, 커밋만): Dockerfile·prod 프로필·사용량 제한·FastAPI 토큰 검사·옮기기 스크립트·서버 깨우기(Spring `AnalysisWakeUp` + 대시보드 최대 2분)·LangSmith 값 없으면 추적만 끔.
      로컬 확인: prod 이미지(310MB 메모리)로 health 상태만, 통계 같은 숫자, 4번째 질문 429(CORS 헤더 있음), 다른 Origin 403, FastAPI 토큰 없이 401, `migrate_to_neon --dry-run`.
-     남은 일(사용자): Neon·Render 만들기, 환경 변수, `config.js` API_BASE, 배포 뒤 확인 (`deploy/DEPLOY.md`)
+   - ✅ 배포 완료 (12-06): Neon·Render(Spring 싱가포르, FastAPI Oregon)·GitHub Pages(`.github/workflows/pages.yml`). API_BASE는 Render Spring 주소
    Render(Spring, FastAPI 무료 웹 서비스) + Neon(PostgreSQL 무료) + GitHub Pages(대시보드). 빗썸 수집은 배포하지 않고 로컬에서만.
    0) 설계 결정 9번(서버는 로컬에서만)을 '수집은 로컬, 조회·AI 서버는 Render'로 바꾸기
    1) DB (Neon)
