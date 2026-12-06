@@ -1,0 +1,69 @@
+# 대시보드(portfolio2/dashboard)를 GitHub Pages로 공개해요.
+# 주소: https://yubincho.github.io/Portfolio_yubin/
+#
+# - 대시보드 폴더가 바뀐 push에서만 돌아요. Actions 탭에서 손으로도 돌릴 수 있어요 (workflow_dispatch).
+# - 올리는 것은 index.html, css/, js/, data/ 뿐이에요. tests/, preview/, 안 쓰는 그림 파일은 올리지 않아요.
+#   허용 목록 밖의 파일이 섞이면 배포하지 않고 실패해요.
+# - Settings → Pages → Source를 "GitHub Actions"로 골라야 배포돼요.
+
+name: Deploy dashboard to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "portfolio2/dashboard/**"
+  workflow_dispatch:
+
+# 최소 권한: 저장소 읽기 + Pages 배포에 필요한 것만
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 배포가 겹치면 앞의 것이 끝날 때까지 기다려요 (진행 중인 배포를 중간에 끊지 않게)
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy only the public files
+        run: |
+          mkdir -p _site
+          cp portfolio2/dashboard/index.html _site/
+          cp -r portfolio2/dashboard/css portfolio2/dashboard/js portfolio2/dashboard/data _site/
+
+      - name: Check allowed files only
+        working-directory: _site
+        run: |
+          # 허용: index.html, css/*.css, js/*.js, data/*.json (하위 폴더 없음)
+          unexpected=$(find . -type f ! -path './index.html' \
+            ! -regex '\./css/[^/]*\.css' ! -regex '\./js/[^/]*\.js' ! -regex '\./data/[^/]*\.json')
+          if [ -n "$unexpected" ]; then
+            echo "허용 목록 밖의 파일이 있어요:"; echo "$unexpected"; exit 1
+          fi
+          # 키 모양 문자열이 섞였는지 (값은 출력하지 않고 파일 이름만)
+          leaked=$(grep -rlE 'lsv2_(sk|pt)_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}' . || true)
+          if [ -n "$leaked" ]; then
+            echo "키 모양 문자열이 있는 파일:"; echo "$leaked"; exit 1
+          fi
+          echo "올리는 파일:"; find . -type f | sort
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

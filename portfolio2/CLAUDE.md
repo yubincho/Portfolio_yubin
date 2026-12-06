@@ -252,4 +252,4 @@ code/                          ← Git 저장소 루트 (커밋은 여기서!)
       - README "배포 구조" TODO를 그림과 함께 채우기
       - 비밀 정보 검사 후 커밋까지만, push는 사용자 확인 뒤
 
-보류: GitHub Pages 배포 + GitHub Actions CI (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요), 빗썸 웹소켓 v1 → v2 마이그레이션, `BithumbOrderCheckRunner`(주석 처리된 확인용, 삭제 가능), portfolio1 README 정리, 구글 클라우드 요금(Cloud Composer) 확인, 안 쓰는 openfeign 의존성 정리, 리뷰 프롬프트 v3(표본 충분한 항목 우선).
+보류: GitHub Actions CI (Pages 배포는 12-06 `.github/workflows/pages.yml`로 완료: 대시보드 폴더 바뀔 때만, index.html·css·js·data만 올림, https://yubincho.github.io/Portfolio_yubin/) (테스트용 application-test.yml, 테스트 때 빗썸 연결 끄기 필요), 빗썸 웹소켓 v1 → v2 마이그레이션, `BithumbOrderCheckRunner`(주석 처리된 확인용, 삭제 가능), portfolio1 README 정리, 구글 클라우드 요금(Cloud Composer) 확인, 안 쓰는 openfeign 의존성 정리, 리뷰 프롬프트 v3(표본 충분한 항목 우선).

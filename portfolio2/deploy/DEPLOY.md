@@ -93,7 +93,9 @@ Spring을 만든 뒤 FastAPI의 `SPRING_BASE_URL`에 Spring 주소를 넣고 Fas
 
 1. `dashboard/js/config.js`의 `API_BASE` 한 줄을 Render Spring 주소로 바꿔요 (다른 파일은 안 바꿔도 돼요).
 2. `analysis-service`에서 `uv run python -m scripts.stamp_assets` → `index.html`의 `?v=`가 바뀌어요.
-3. 커밋 → push → GitHub Pages.
+3. 커밋 → push → GitHub Actions(`.github/workflows/pages.yml`)가 `index.html`·`css`·`js`·`data`만 올려요.
+   - 처음 한 번: Settings → Pages → Source를 **GitHub Actions**로 고르고, Actions 탭에서 워크플로를 손으로 실행해요.
+   - 주소: https://yubincho.github.io/Portfolio_yubin/
 
 ## 6. 배포 뒤 확인
 
