@@ -1,16 +1,8 @@
 <br>
 
 
-# 조유빈(Yubin Cho) | Data Engineer Portfolio 🤗
-웹 개발 경력을 바탕으로 데이터 엔지니어링으로 전환 중입니다.
+# 조유빈(Yubin Cho) | Engineer Portfolio 🤗
 
-GCP 환경에서 Airflow로 오케스트레이션한 ELT 데이터 파이프라인을
-설계·구현합니다.
-
-**핵심 기술 스택**
-GCP (GCS, BigQuery) · Apache Airflow · dbt · Python · SQL · Streamlit
-
----
 <br>
 
 ## Portfolio 1 — 서울시 상권 분석 데이터 파이프라인
